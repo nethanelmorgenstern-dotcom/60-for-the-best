@@ -4,6 +4,19 @@
 .tasks{display:grid;gap:8px;margin:12px 0}.task{display:flex;gap:10px;align-items:flex-start;background:#faf7f5;padding:10px;border-radius:12px;min-height:44px;cursor:pointer}.task input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:#ffac32}.task:has(input:checked){background:#fff1d9}
 
 header{background:radial-gradient(ellipse at top left,#ffe2bd 0%,#fff7ee 48%,#ffffff 78%);border:1px solid #f0d7cd}h1{color:#9d2b24}.primary,button[aria-current=true]{color:#211214}.tag{display:inline-block;padding:4px 10px;background:#fce8e5;border-radius:999px;color:#8c2922;font-weight:750}.stats{display:flex;gap:26px;margin-top:12px}.stats strong{display:block;color:#a33423;font-size:24px}.pulse{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0 0}.pulse span{text-align:center;border:1px solid #ebdcd6;border-radius:8px;padding:4px 0;font-size:14px}.pulse .hit{background:linear-gradient(112deg,#ffdf45,#ff962e);color:#211214;border-color:transparent;font-weight:bold}.pulse [aria-current=date]{outline:2px solid #ff7768;outline-offset:1px}.message{padding:10px 12px;border-inline-start:3px solid #ec473f;background:#fff2ec;border-radius:8px;margin-bottom:12px}.task:has(input:checked) span{color:#633415}.task:has(input:disabled){cursor:default}.days button:disabled{opacity:.52}.task input:focus-visible{outline:2px solid #9d2b24}
+
+/* Charcoal header, with the original warm accents and light task cards. */
+body{background:#f2f0ef;color:#201e20}
+header{background:radial-gradient(ellipse at 12% 0%,#43302a 0%,#252326 45%,#19181a 85%);border:1px solid #373135;color:#fff6ef;box-shadow:0 5px 16px #271c2220}
+header h1{color:#fffaf5}
+header .eyebrow{color:#ffbe59}
+header .stats strong{color:#ffb24d}
+header .pulse span{border-color:#53484a;background:#302c2e;color:#fff3e6}
+header .pulse .hit{background:linear-gradient(112deg,#ffdf45,#ff962e);color:#211214;border-color:transparent}
+header progress{accent-color:#ffaa39}
+section,details{border-color:#e2dcda}
+.tasks .task{background:#f4f1ef}
+.tasks .task:has(input:checked){background:#fff1d9}
 </style>
 <main><header><p class="eyebrow">מסלול הליכה, בטן וכוח</p><h1 dir="ltr" style="text-align:right;font-size:clamp(32px,8vw,58px)">60 for the Best</h1><p>מתחילים קל. מתקדמים בקצב שאפשר להתמיד בו.</p><label id="progressText" for="progress"></label><progress id="progress" max="60"></progress><div class="stats"><div><strong id="streak"></strong>רצף נוכחי</div><div><strong id="best"></strong>שיא אישי</div></div><div class="pulse" id="pulse" aria-label="שבעת הימים האחרונים"></div></header>
 <section aria-labelledby="title"><p><span class="tag" id="dayTag">המשימות של היום</span></p><p id="stage" class="muted"></p><h2 id="title"></h2><p class="message" id="message" aria-live="polite"></p><div id="work"></div><p id="taskCount" class="muted" aria-live="polite"></p><div class="tasks" id="tasks"></div><div class="row" id="timerBox" style="margin-bottom:12px"><span class="timer" id="clock"></span><button id="start">התחל טיימר</button><button id="reset">איפוס</button></div><button class="primary" id="resume" hidden>חזרה למשימות של היום</button></section>
