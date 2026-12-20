@@ -124,6 +124,19 @@ final class ProgressStore {
         }catch(JSONException ignored){}
         return state;
     }
+    static synchronized JSONObject widgetStyle(Context c){
+        JSONObject state=load(c), style=state.optJSONObject("widgetStyle");
+        return style==null?new JSONObject():style;
+    }
+    static synchronized void setWidgetStyle(Context c,String json){
+        try {
+            JSONObject in=new JSONObject(json),style=new JSONObject();
+            String theme=in.optString("theme","dark");
+            if(!theme.equals("red")&&!theme.equals("light"))theme="dark";
+            style.put("theme",theme).put("name",in.optBoolean("name",true)).put("reminder",in.optBoolean("reminder",true)).put("streak",in.optBoolean("streak",false)).put("compact",in.optBoolean("compact",false));
+            JSONObject state=load(c);state.put("widgetStyle",style);persist(c,state);
+        }catch(JSONException ignored){}
+    }
     static boolean checked(JSONObject state, int index) {
         JSONArray checks = state.optJSONArray("checks");
         if (checks != null) for (int i = 0; i < checks.length(); i++)

@@ -1,11 +1,14 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:padding="6dp"
     android:background="@drawable/widget_panel" android:layoutDirection="rtl">
     <TextView android:id="@+id/heading" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:gravity="center"
         android:text="היום" android:textColor="#FFB545" android:textStyle="bold" android:textSize="12sp"/>
     <TextView android:id="@+id/reminder" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFDC94"
+        android:textSize="10sp" android:maxLines="1" android:visibility="gone"/>
+    <TextView android:id="@+id/widget_streak" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFDC94"
         android:textSize="10sp" android:maxLines="1" android:visibility="gone"/>
     <TextView android:id="@+id/tasks" android:layout_width="match_parent"

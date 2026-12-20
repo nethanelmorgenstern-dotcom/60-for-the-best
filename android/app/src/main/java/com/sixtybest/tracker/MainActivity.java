@@ -139,6 +139,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean remindersAllowed(){return ReminderReceiver.allowed(MainActivity.this);}
         @JavascriptInterface public void enableReminders(){runOnUiThread(()->MainActivity.this.enableReminders());}
         @JavascriptInterface public String setReminder(String time){String result=ProgressStore.setReminder(MainActivity.this,time).toString();runOnUiThread(()->{if(time.isEmpty())ReminderReceiver.clearNotification(MainActivity.this);TodayWidget.refresh(MainActivity.this);ReminderReceiver.schedule(MainActivity.this);});return result;}
+        @JavascriptInterface public String getWidgetStyle(){return ProgressStore.widgetStyle(MainActivity.this).toString();}
+        @JavascriptInterface public void setWidgetStyle(String json){ProgressStore.setWidgetStyle(MainActivity.this,json);runOnUiThread(()->TodayWidget.refresh(MainActivity.this));}
         @JavascriptInterface public void checkUpdate() { runOnUiThread(()->MainActivity.this.checkUpdate()); }
     }
 }

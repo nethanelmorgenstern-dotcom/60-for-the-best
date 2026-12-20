@@ -44,21 +44,31 @@ public class TodayWidget extends AppWidgetProvider {
         boolean done = completed != null && completed.has(key);
         boolean archived = done && !date.equals(completed.optString(key));
         JSONObject profile=state.optJSONObject("profile");
-        String name=profile==null?"":profile.optString("name","");
+        JSONObject style=state.optJSONObject("widgetStyle");
+        if(style==null)style=new JSONObject();
+        String theme=style.optString("theme","dark");
+        int fg=theme.equals("light")?Color.rgb(73,40,36):Color.WHITE;
+        int accent=theme.equals("light")?Color.rgb(166,46,45):theme.equals("red")?Color.rgb(255,226,155):Color.rgb(255,181,69);
+        views.setInt(R.id.widget_root,"setBackgroundResource",theme.equals("red")?R.drawable.widget_red:theme.equals("light")?R.drawable.widget_light:R.drawable.widget_panel);
+        views.setTextColor(R.id.heading,accent);views.setTextColor(R.id.reminder,accent);views.setTextColor(R.id.tasks,fg);views.setTextColor(R.id.widget_streak,accent);
+        String name=profile==null||!style.optBoolean("name",true)?"":profile.optString("name","");
+        boolean showStreak=style.optBoolean("streak",false);
+        views.setViewVisibility(R.id.widget_streak,showStreak?android.view.View.VISIBLE:android.view.View.GONE);
+        views.setTextViewText(R.id.widget_streak,"🔥 רצף "+ProgressStore.streak(state)+" ימים");
         String reminder=ReminderReceiver.time(state);
         views.setTextViewText(R.id.heading, (name.isEmpty()?"":name+" · ")+"יום " + day + (done ? "  ✓" : ""));
         views.setTextViewText(R.id.reminder,reminder.isEmpty()?"":"🔔 "+reminder+(ReminderReceiver.allowed(c)?"":" · יש לאפשר התראות"));
-        views.setViewVisibility(R.id.reminder,reminder.isEmpty()?android.view.View.GONE:android.view.View.VISIBLE);
+        views.setViewVisibility(R.id.reminder,reminder.isEmpty()||!style.optBoolean("reminder",true)?android.view.View.GONE:android.view.View.VISIBLE);
         String[] tasks=ProgressStore.tasks(state,day);
         StringBuilder lines=new StringBuilder();
         for(int index=0;index<tasks.length;index++){
             if(index>0)lines.append("\n");
             lines.append(ProgressStore.checked(state,index)?"✓ ":"• ").append(tasks[index]);
         }
-        views.setTextViewText(R.id.tasks, archived ? "המסלול הושלם!" : done?"כל המשימות הושלמו!":lines.toString());
+        views.setTextViewText(R.id.tasks, archived ? "המסלול הושלם!" : done?"כל המשימות הושלמו!":style.optBoolean("compact",false)?state.optJSONArray("checks").length()+" מתוך "+tasks.length+" משימות":lines.toString());
         views.setTextViewText(R.id.finish, archived ? "כל הכבוד!" : done ? "✓  הסתיים · ביטול" : "סיימתי להיום");
-        views.setTextColor(R.id.finish, done ? Color.WHITE : Color.rgb(33,25,22));
-        views.setInt(R.id.finish,"setBackgroundResource", done ? R.drawable.task_panel : R.drawable.task_done);
+        views.setTextColor(R.id.finish, done||theme.equals("light") ? Color.WHITE : theme.equals("red")?Color.rgb(136,37,45):Color.rgb(33,25,22));
+        views.setInt(R.id.finish,"setBackgroundResource", done ? R.drawable.task_panel : theme.equals("light")?R.drawable.widget_button_red:theme.equals("red")?R.drawable.widget_button_light:R.drawable.task_done);
         if (!archived) {
             Intent finish = new Intent(c,TodayWidget.class).setAction(FINISH)
                 .putExtra("profileId",state.optString("id","legacy")).putExtra("date",date).putExtra("day",day).putExtra("complete",!done);
