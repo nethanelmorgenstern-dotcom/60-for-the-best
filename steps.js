@@ -1,6 +1,24 @@
-function stepsKey(){return 'sixty.steps.'+activeId+'.'+localDate()}
 function nativeHealth(){try{return nativeTracker?.healthSteps?JSON.parse(nativeTracker.healthSteps()):null}catch{return null}}
 function stepGoalKey(){return 'sixty.stepGoal.'+activeId}
-function stepsValue(){const h=nativeHealth();if(h?.connected&&h.count>=0)return h.count;const n=read(stepsKey(),null);return Number.isInteger(n)&&n>=0?n:null;}
-function refreshSteps(){const n=stepsValue(),editing=document.activeElement===el('stepsInput');el('stepsTotal').textContent=n===null?'—':n.toLocaleString('he-IL');if(!editing)el('stepsInput').value=n===null?'':n;el('clearSteps').hidden=n===null;el('optionalStepTask').hidden=!(day===state.active&&walkFor(day)>0);const h=nativeHealth();el('healthControls').hidden=!h?.supported;el('connectHealth').hidden=!!h?.connected;el('refreshHealth').hidden=!h?.connected;el('disconnectHealth').hidden=!h?.connected;el('healthStatus').textContent=h?.otherProfile?'מחובר לפרופיל אחר במכשיר':h?.connected?(h.count>=0?'עודכן ב־'+new Date(h.updated).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'מחובר · אין נתוני צעדים זמינים עדיין'):h&&!h.supported?'החיבור זמין ב־Android 14 ומעלה; אפשר לרשום ידנית.':'';el('stepsStatus').textContent=h?.connected?'Health Connect · '+'נתוני היום':'רישום ידני · אופציונלי';const goal=read(stepGoalKey(),null);if(document.activeElement!==el('stepGoal'))el('stepGoal').value=goal||'';el('goalStatus').textContent=goal?(n!==null&&n>=goal?'✓ היעד האישי הושג':(n===null?'—':n)+' / '+goal+' צעדים · רשות'):'ללא יעד — אפשר להוסיף או להסיר בכל זמן.';el('stepTaskStatus').textContent=goal&&n!==null&&n>=goal?'✓ יעד הצעדים האישי הושג (רשות)':n===null?'אפשר לרשום את מספר הצעדים, אם מתאים לך. לא חובה.':'הרישום נשמר ✓';}
-function initSteps(){el('connectHealth').onclick=()=>nativeTracker?.connectHealth?.();el('refreshHealth').onclick=()=>nativeTracker?.refreshHealth?.();el('disconnectHealth').onclick=()=>nativeTracker?.disconnectHealth?.();el('saveStepGoal').onclick=()=>{const v=el('stepGoal').value.trim(),n=Number(v);if(!v){localStorage.removeItem(stepGoalKey());refreshSteps();return;}if(!Number.isInteger(n)||n<1||n>200000){el('goalStatus').textContent='יש להזין מספר שלם וחיובי';return;}localStorage.setItem(stepGoalKey(),JSON.stringify(n));refreshSteps();};el('saveSteps').onclick=()=>{const v=el('stepsInput').value.trim(),n=Number(v);if(!v||!Number.isInteger(n)||n<0||n>200000){el('stepsFeedback').textContent='יש להקליד מספר צעדים שלם ותקין';return;}try{localStorage.setItem(stepsKey(),JSON.stringify(n));el('stepsFeedback').textContent='הרישום נשמר במכשיר ✓';refreshSteps();}catch{el('stepsFeedback').textContent='לא ניתן לשמור כרגע';}};el('clearSteps').onclick=()=>{localStorage.removeItem(stepsKey());el('stepsFeedback').textContent='רישום היום הוסר';refreshSteps();};el('openStepEntry').onclick=()=>{selectTab('home');el('stepsInput').scrollIntoView({block:'center'});el('stepsInput').focus();};el('friendsAccount').onclick=()=>selectTab('profile');}
+function stepsValue(h=nativeHealth()){return h?.connected&&Number.isInteger(h.count)&&h.count>=0?h.count:null}
+function refreshSteps(){
+ const h=nativeHealth(),n=stepsValue(h),supported=!!h?.supported,connected=!!h?.connected;
+ el('stepsTotal').textContent=n===null?'—':n.toLocaleString('he-IL');
+ el('healthControls').hidden=!supported;el('connectHealth').hidden=connected;el('refreshHealth').hidden=!connected;el('disconnectHealth').hidden=!connected;
+ el('stepsStatus').textContent=connected?'Health Connect · נתוני היום':supported?'לא מחובר ל־Health Connect':nativeTracker?'Health Connect אינו זמין במכשיר זה':'צעדים זמינים באפליקציית Android';
+ el('healthStatus').textContent=h?.otherProfile?'מחובר לפרופיל אחר במכשיר':connected?(n!==null?'עודכן ב־'+new Date(h.updated).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'מחובר · עדיין אין נתוני צעדים זמינים'):supported?'אפשר להתחבר כדי לקבל את ספירת הצעדים אוטומטית.':nativeTracker?'החיבור נתמך ב־Android 14 ומעלה.':'כדי לראות צעדים, פתח את האפליקציה המותקנת והתחבר ל־Health Connect.';
+ el('stepGoalControls').hidden=!connected;
+ const goal=read(stepGoalKey(),null);if(document.activeElement!==el('stepGoal'))el('stepGoal').value=goal||'';
+ el('goalStatus').textContent=goal?(n!==null&&n>=goal?'✓ היעד האישי הושג':(n===null?'—':n)+' / '+goal+' צעדים · רשות'):'ללא יעד — אפשר להוסיף או להסיר בכל זמן.';
+ el('optionalStepTask').hidden=!(supported&&day===state.active&&walkFor(day)>0);
+ el('stepTaskStatus').textContent=!connected?'אפשר להתחבר ל־Health Connect. לא חובה.':goal&&n!==null&&n>=goal?'✓ יעד הצעדים האישי הושג (רשות)':n===null?'עדיין אין נתוני צעדים זמינים.':goal?n+' / '+goal+' צעדים (רשות)':n.toLocaleString('he-IL')+' צעדים היום';
+ el('openStepEntry').textContent=connected?'לצעדים שלי':'לחיבור Health Connect';
+}
+function initSteps(){
+ el('connectHealth').onclick=()=>nativeTracker?.connectHealth?.();
+ el('refreshHealth').onclick=()=>nativeTracker?.refreshHealth?.();
+ el('disconnectHealth').onclick=()=>nativeTracker?.disconnectHealth?.();
+ el('saveStepGoal').onclick=()=>{const v=el('stepGoal').value.trim(),n=Number(v);if(!v){localStorage.removeItem(stepGoalKey());refreshSteps();return}if(!Number.isInteger(n)||n<1||n>200000){el('goalStatus').textContent='יש להזין מספר שלם וחיובי';return}localStorage.setItem(stepGoalKey(),JSON.stringify(n));refreshSteps()};
+ el('openStepEntry').onclick=()=>{selectTab('home');el('stepsTitle').scrollIntoView({block:'center'})};
+ el('friendsAccount').onclick=()=>selectTab('profile');
+}
