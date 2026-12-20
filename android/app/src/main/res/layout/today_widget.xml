@@ -1,11 +1,17 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp" android:background="@drawable/widget_panel" android:layoutDirection="rtl">
-    <TextView android:id="@+id/heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="60 for the Best" android:textSize="18sp" android:textStyle="bold" android:textColor="#FFB545" android:gravity="center"/>
-    <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFFFFF" android:gravity="center"/>
-    <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="4dp" android:layout_marginBottom="3dp" android:progressTint="#FFB545" android:progressBackgroundTint="#5C5357" android:max="5"/>
-    <TextView android:id="@+id/task0" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="34dp" android:layout_marginTop="3dp" android:gravity="center_vertical|end" android:paddingStart="8dp" android:paddingEnd="8dp" android:textSize="14sp" android:background="@drawable/task_panel" android:textColor="#FFFFFF" android:maxLines="2"/>
-    <TextView android:id="@+id/task1" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="34dp" android:layout_marginTop="3dp" android:gravity="center_vertical|end" android:paddingStart="8dp" android:paddingEnd="8dp" android:textSize="14sp" android:background="@drawable/task_panel" android:textColor="#FFFFFF" android:maxLines="2"/>
-    <TextView android:id="@+id/task2" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="34dp" android:layout_marginTop="3dp" android:gravity="center_vertical|end" android:paddingStart="8dp" android:paddingEnd="8dp" android:textSize="14sp" android:background="@drawable/task_panel" android:textColor="#FFFFFF" android:maxLines="2"/>
-    <TextView android:id="@+id/task3" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="34dp" android:layout_marginTop="3dp" android:gravity="center_vertical|end" android:paddingStart="8dp" android:paddingEnd="8dp" android:textSize="14sp" android:background="@drawable/task_panel" android:textColor="#FFFFFF" android:maxLines="2"/>
-    <TextView android:id="@+id/task4" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="34dp" android:layout_marginTop="3dp" android:gravity="center_vertical|end" android:paddingStart="8dp" android:paddingEnd="8dp" android:textSize="14sp" android:background="@drawable/task_panel" android:textColor="#FFFFFF" android:maxLines="2"/>
-    <TextView android:id="@+id/open" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="28dp" android:gravity="center" android:text="פתח את האימון" android:textStyle="bold" android:textSize="13sp" android:textColor="#FFB545" android:layout_marginTop="4dp"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="6dp"
+    android:background="@drawable/widget_panel" android:layoutDirection="rtl">
+    <TextView android:id="@+id/heading" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="center"
+        android:text="היום" android:textColor="#FFB545" android:textStyle="bold" android:textSize="12sp"/>
+    <TextView android:id="@+id/tasks" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
+        android:textColor="#FFFFFF" android:textSize="12sp" android:maxLines="5"
+        android:includeFontPadding="false"/>
+    <TextView android:id="@+id/finish" android:layout_width="match_parent"
+        android:layout_height="28dp" android:gravity="center"
+        android:text="סיימתי להיום" android:textColor="#211916"
+        android:textStyle="bold" android:textSize="12sp"
+        android:background="@drawable/task_done"/>
 </LinearLayout>

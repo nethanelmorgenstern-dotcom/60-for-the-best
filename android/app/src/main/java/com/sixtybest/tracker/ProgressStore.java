@@ -66,7 +66,7 @@ final class ProgressStore {
                 state.put("restarted", missed && state.getJSONArray("checks").length() > 0);
                 state.put("date", today()).put("active", nextUnfinished(completed)).put("checks", new JSONArray());
             }
-            persist(c, state);
+            if (raw == null || !oldDate.equals(state.getString("date"))) persist(c, state);
             return state;
         } catch (JSONException e) {
             try { JSONObject state = fresh(); persist(c, state); return state; }
@@ -98,6 +98,39 @@ final class ProgressStore {
             persist(c, state);
             return state;
         } catch (JSONException e) { return state; }
+    }
+
+    static synchronized JSONObject finishDay(Context c, String date, int day, boolean complete) {
+        JSONObject state = load(c);
+        try {
+            JSONObject completed = state.getJSONObject("completed");
+            String key = Integer.toString(day);
+            if (!today().equals(date) || !date.equals(state.getString("date"))
+                || day != state.getInt("active")
+                || (completed.has(key) && !date.equals(completed.optString(key)))) return state;
+            JSONArray checks = new JSONArray();
+            if (complete) {
+                for (int index = 0; index < tasks(day).length; index++) checks.put(index);
+                completed.put(key, date);
+            } else {
+                completed.remove(key);
+            }
+            state.put("checks", checks);
+            persist(c, state);
+        } catch (JSONException e) { return state; }
+        return state;
+    }
+
+    static String summary(int day) {
+        int w = (day - 1) / 7, i = (day - 1) % 7;
+        int walk = WALKS[w][i];
+        if (walk > 0) return "הליכה " + walk + " דקות";
+        if (i != 1 && (i != 3 || w == 8)) return "יום מנוחה";
+        String sets = SETS[w] == 1 ? "סבב אחד" : SETS[w] + " סבבים";
+        return sets + " × " + REPS[w] + " חזרות\n"
+            + "החלקת עקב · יד/רגל\n"
+            + "קימה מכיסא · דחיפה לקיר"
+            + (w >= 2 ? "\nפלאנק מול קיר · " + HOLDS[w] + " שנ׳" : "");
     }
 
     static int streak(JSONObject state) {
