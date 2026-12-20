@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.4",
-  "sha256": "7f34efb9fe4eb6f9ce093d5fef99972399f567337173c37eae73149d6dbdcbaf",
+  "versionCode": 4,
+  "versionName": "1.5",
+  "sha256": "fdf5c33380124f72218e8978b8dd95f8e3802f463fd14c612f618e8ed865dbef",
   "packageName": "com.sixtybest.tracker.stable"
 }
