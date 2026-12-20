@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new TrackerBridge(), "AndroidTracker");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
+        checkUpdate(false);
     }
 
     @Override protected void onResume() {
@@ -79,7 +80,7 @@ public class MainActivity extends Activity {
         if(requestCode==601){ReminderReceiver.schedule(this);TodayWidget.refresh(this);}
     }
 
-    private void checkUpdate() {
+    private void checkUpdate(boolean manual) {
         if (checkingUpdate || isFinishing()) return;
         checkingUpdate = true;
         new Thread(() -> {
@@ -89,6 +90,7 @@ public class MainActivity extends Activity {
                 connection.setConnectTimeout(10000);
                 connection.setReadTimeout(10000);
                 connection.setUseCaches(false);
+                connection.setRequestProperty("Cache-Control","no-cache");
                 connection.setInstanceFollowRedirects(false);
                 if (connection.getResponseCode() != 200) throw new IllegalStateException("Update check unavailable");
                 ByteArrayOutputStream body = new ByteArrayOutputStream();
@@ -100,6 +102,7 @@ public class MainActivity extends Activity {
                     }
                 }
                 JSONObject update = new JSONObject(new String(body.toByteArray(), StandardCharsets.UTF_8));
+                if(!getPackageName().equals(update.optString("packageName")))throw new IllegalStateException("Invalid update package");
                 int newest = update.getInt("versionCode");
                 int installed = getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
                 runOnUiThread(() -> {
@@ -114,10 +117,10 @@ public class MainActivity extends Activity {
                                 catch (Exception e) { showMessage("לא ניתן לפתוח את הקישור כרגע."); }
                             })
                             .setNegativeButton("אחר כך",null).show();
-                    } else showMessage("יש לך את הגרסה העדכנית ביותר! ✓");
+                    } else if(manual)showMessage("יש לך את הגרסה העדכנית ביותר! ✓");
                 });
             } catch (Exception error) {
-                runOnUiThread(() -> { checkingUpdate = false; if (!isFinishing() && !isDestroyed()) showMessage("לא ניתן לבדוק עדכונים כרגע. בדוק את החיבור לאינטרנט ונסה שוב."); });
+                runOnUiThread(() -> { checkingUpdate = false; if (manual && !isFinishing() && !isDestroyed()) showMessage("לא ניתן לבדוק עדכונים כרגע. בדוק את החיבור לאינטרנט ונסה שוב."); });
             } finally { if (connection != null) connection.disconnect(); }
         }).start();
     }
@@ -141,6 +144,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String setReminder(String time){String result=ProgressStore.setReminder(MainActivity.this,time).toString();runOnUiThread(()->{if(time.isEmpty())ReminderReceiver.clearNotification(MainActivity.this);TodayWidget.refresh(MainActivity.this);ReminderReceiver.schedule(MainActivity.this);});return result;}
         @JavascriptInterface public String getWidgetStyle(){return ProgressStore.widgetStyle(MainActivity.this).toString();}
         @JavascriptInterface public void setWidgetStyle(String json){ProgressStore.setWidgetStyle(MainActivity.this,json);runOnUiThread(()->TodayWidget.refresh(MainActivity.this));}
-        @JavascriptInterface public void checkUpdate() { runOnUiThread(()->MainActivity.this.checkUpdate()); }
+        @JavascriptInterface public void checkUpdate() { runOnUiThread(()->MainActivity.this.checkUpdate(true)); }
     }
 }
