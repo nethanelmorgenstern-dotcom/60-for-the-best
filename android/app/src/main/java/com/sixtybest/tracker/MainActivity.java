@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
         if(requestCode==603&&fileCallback!=null){fileCallback.onReceiveValue(resultCode==RESULT_OK&&data!=null&&data.getData()!=null?new Uri[]{data.getData()}:null);fileCallback=null;}
     }
     private void connectHealth(){
-        if(Build.VERSION.SDK_INT<34){showMessage("החיבור נתמך כאן ב־Android 14 ומעלה. אפשר לרשום צעדים ידנית.");return;}
+        if(Build.VERSION.SDK_INT<34){showMessage("החיבור נתמך כאן ב־Android 14 ומעלה.");return;}
         if(!HealthSteps.owner(this).isEmpty()&&!HealthSteps.owner(this).equals(HealthSteps.active(this))){showMessage("Health Connect כבר מחובר לפרופיל אחר במכשיר. יש לנתק אותו שם תחילה.");return;}
         if(!HealthSteps.permitted(this)){requestPermissions(new String[]{HealthSteps.READ},602);}
         else{HealthSteps.connect(this);refreshHealth();}
