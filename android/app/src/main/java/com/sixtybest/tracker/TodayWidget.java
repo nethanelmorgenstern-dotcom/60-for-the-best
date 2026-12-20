@@ -20,14 +20,16 @@ public class TodayWidget extends AppWidgetProvider {
         for (int id : ids) render(c, manager, id, state);
     }
 
-    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); ReminderReceiver.schedule(c); }
 
     @Override public void onReceive(Context c, Intent intent) {
         super.onReceive(c, intent);
         if (FINISH.equals(intent.getAction())) {
             ProgressStore.finishDay(c, intent.getStringExtra("profileId"), intent.getStringExtra("date"), intent.getIntExtra("day",-1),
                 intent.getBooleanExtra("complete",true));
+            if(intent.getBooleanExtra("complete",true))ReminderReceiver.clearNotification(c);
             refresh(c);
+            ReminderReceiver.schedule(c);
         } else if (Intent.ACTION_DATE_CHANGED.equals(intent.getAction())
             || Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction())
             || Intent.ACTION_TIME_CHANGED.equals(intent.getAction())) refresh(c);
@@ -41,8 +43,19 @@ public class TodayWidget extends AppWidgetProvider {
         String key = Integer.toString(day);
         boolean done = completed != null && completed.has(key);
         boolean archived = done && !date.equals(completed.optString(key));
-        views.setTextViewText(R.id.heading, "יום " + day + (done ? "  ✓" : ""));
-        views.setTextViewText(R.id.tasks, archived ? "המסלול הושלם!" : String.join("\n",ProgressStore.tasks(state,day)));
+        JSONObject profile=state.optJSONObject("profile");
+        String name=profile==null?"":profile.optString("name","");
+        String reminder=ReminderReceiver.time(state);
+        views.setTextViewText(R.id.heading, (name.isEmpty()?"":name+" · ")+"יום " + day + (done ? "  ✓" : ""));
+        views.setTextViewText(R.id.reminder,reminder.isEmpty()?"":"🔔 "+reminder+(ReminderReceiver.allowed(c)?"":" · יש לאפשר התראות"));
+        views.setViewVisibility(R.id.reminder,reminder.isEmpty()?android.view.View.GONE:android.view.View.VISIBLE);
+        String[] tasks=ProgressStore.tasks(state,day);
+        StringBuilder lines=new StringBuilder();
+        for(int index=0;index<tasks.length;index++){
+            if(index>0)lines.append("\n");
+            lines.append(ProgressStore.checked(state,index)?"✓ ":"• ").append(tasks[index]);
+        }
+        views.setTextViewText(R.id.tasks, archived ? "המסלול הושלם!" : done?"כל המשימות הושלמו!":lines.toString());
         views.setTextViewText(R.id.finish, archived ? "כל הכבוד!" : done ? "✓  הסתיים · ביטול" : "סיימתי להיום");
         views.setTextColor(R.id.finish, done ? Color.WHITE : Color.rgb(33,25,22));
         views.setInt(R.id.finish,"setBackgroundResource", done ? R.drawable.task_panel : R.drawable.task_done);
@@ -55,6 +68,7 @@ public class TodayWidget extends AppWidgetProvider {
         Intent open = new Intent(c,MainActivity.class);
         PendingIntent launch = PendingIntent.getActivity(c,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.heading,launch);
+        views.setOnClickPendingIntent(R.id.reminder,launch);
         views.setOnClickPendingIntent(R.id.tasks,launch);
         m.updateAppWidget(id,views);
     }

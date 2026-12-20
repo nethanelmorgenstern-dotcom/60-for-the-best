@@ -1,6 +1,9 @@
 package com.sixtybest.tracker;
 
 import android.app.Activity;
+import android.Manifest;
+import android.os.Build;
+import android.content.pm.PackageManager;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
@@ -48,6 +51,8 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         TodayWidget.refresh(this);
+        ReminderReceiver.channel(this);
+        ReminderReceiver.schedule(this);
         if (web != null) {
             web.onResume();
             web.evaluateJavascript("if(typeof syncDay==='function')syncDay()",null);
@@ -58,6 +63,20 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (web != null) { web.removeJavascriptInterface("AndroidTracker"); web.destroy(); web = null; }
         super.onDestroy();
+    }
+
+    private void enableReminders(){
+        ReminderReceiver.channel(this);
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},601);
+        }else if(!ReminderReceiver.allowed(this)){
+            new AlertDialog.Builder(this).setMessage("כדי לקבל תזכורות, אפשר להפעיל התראות בהגדרות האפליקציה.").setPositiveButton("הגדרות",(d,w)->startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()))).setNegativeButton("אחר כך",null).show();
+        }
+        ReminderReceiver.schedule(this);
+    }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==601){ReminderReceiver.schedule(this);TodayWidget.refresh(this);}
     }
 
     private void checkUpdate() {
@@ -111,12 +130,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String getState() { return ProgressStore.load(MainActivity.this).toString(); }
         @JavascriptInterface public String setTask(String date,int day,int index,boolean value) {
             String result=ProgressStore.setTask(MainActivity.this,date,day,index,value).toString();
-            runOnUiThread(()->TodayWidget.refresh(MainActivity.this));
+            runOnUiThread(()->{TodayWidget.refresh(MainActivity.this);ReminderReceiver.schedule(MainActivity.this);});
             return result;
         }
         @JavascriptInterface public String listProfiles(){return ProgressStore.profiles(MainActivity.this).toString();}
-        @JavascriptInterface public String switchProfile(String id){String result=ProgressStore.switchProfile(MainActivity.this,id).toString();runOnUiThread(()->TodayWidget.refresh(MainActivity.this));return result;}
-        @JavascriptInterface public String saveProfile(String id,String profile,String plan,boolean create){String result=ProgressStore.saveProfile(MainActivity.this,id,profile,plan,create).toString();runOnUiThread(()->TodayWidget.refresh(MainActivity.this));return result;}
+        @JavascriptInterface public String switchProfile(String id){String result=ProgressStore.switchProfile(MainActivity.this,id).toString();runOnUiThread(()->{ReminderReceiver.clearNotification(MainActivity.this);TodayWidget.refresh(MainActivity.this);ReminderReceiver.schedule(MainActivity.this);});return result;}
+        @JavascriptInterface public String saveProfile(String id,String profile,String plan,boolean create){String result=ProgressStore.saveProfile(MainActivity.this,id,profile,plan,create).toString();runOnUiThread(()->{TodayWidget.refresh(MainActivity.this);ReminderReceiver.schedule(MainActivity.this);});return result;}
+        @JavascriptInterface public boolean remindersAllowed(){return ReminderReceiver.allowed(MainActivity.this);}
+        @JavascriptInterface public void enableReminders(){runOnUiThread(()->MainActivity.this.enableReminders());}
+        @JavascriptInterface public String setReminder(String time){String result=ProgressStore.setReminder(MainActivity.this,time).toString();runOnUiThread(()->{if(time.isEmpty())ReminderReceiver.clearNotification(MainActivity.this);TodayWidget.refresh(MainActivity.this);ReminderReceiver.schedule(MainActivity.this);});return result;}
         @JavascriptInterface public void checkUpdate() { runOnUiThread(()->MainActivity.this.checkUpdate()); }
     }
 }

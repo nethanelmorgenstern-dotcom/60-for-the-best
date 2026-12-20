@@ -115,6 +115,15 @@ final class ProgressStore {
             return state;
         }catch(JSONException e){return old;}
     }
+    static synchronized JSONObject setReminder(Context c,String time){
+        JSONObject state=load(c);
+        if(time==null||(!time.isEmpty()&&!time.matches("([01][0-9]|2[0-3]):[0-5][0-9]")))return state;
+        try {
+            JSONObject profile=state.optJSONObject("profile");
+            if(profile!=null){profile.put("reminder",time);persist(c,state);}
+        }catch(JSONException ignored){}
+        return state;
+    }
     static boolean checked(JSONObject state, int index) {
         JSONArray checks = state.optJSONArray("checks");
         if (checks != null) for (int i = 0; i < checks.length(); i++)
