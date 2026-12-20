@@ -1,14 +1,29 @@
 package com.sixtybest.tracker;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
+    private static final String UPDATE_MANIFEST =
+        "https://raw.githubusercontent.com/nethanelmorgenstern-dotcom/60-for-the-best/android-widget/downloads/update.json";
+    private static final String DOWNLOAD =
+        "https://github.com/nethanelmorgenstern-dotcom/60-for-the-best/raw/refs/heads/android-widget/downloads/60-for-the-best-stable.apk";
     private WebView web;
+    private boolean checkingUpdate;
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
@@ -19,6 +34,7 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setAllowFileAccessFromFileURLs(false);
         web.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        web.getSettings().setBlockNetworkLoads(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !request.getUrl().toString().startsWith("file:///android_asset/");
@@ -28,13 +44,69 @@ public class MainActivity extends Activity {
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
+
     @Override protected void onResume() {
         super.onResume();
         TodayWidget.refresh(this);
-        if (web != null) { web.onResume(); web.evaluateJavascript("if(typeof syncDay==='function')syncDay()",null); }
+        if (web != null) {
+            web.onResume();
+            web.evaluateJavascript("if(typeof syncDay==='function')syncDay()",null);
+        }
     }
+
     @Override protected void onPause() { if(web != null) web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { if(web != null){web.removeJavascriptInterface("AndroidTracker");web.destroy();}super.onDestroy(); }
+    @Override protected void onDestroy() {
+        if (web != null) { web.removeJavascriptInterface("AndroidTracker"); web.destroy(); web = null; }
+        super.onDestroy();
+    }
+
+    private void checkUpdate() {
+        if (checkingUpdate || isFinishing()) return;
+        checkingUpdate = true;
+        new Thread(() -> {
+            HttpsURLConnection connection = null;
+            try {
+                connection = (HttpsURLConnection) new URL(UPDATE_MANIFEST).openConnection();
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                connection.setUseCaches(false);
+                connection.setInstanceFollowRedirects(false);
+                if (connection.getResponseCode() != 200) throw new IllegalStateException("Update check unavailable");
+                ByteArrayOutputStream body = new ByteArrayOutputStream();
+                try (InputStream stream = connection.getInputStream()) {
+                    byte[] buffer = new byte[1024]; int count;
+                    while ((count = stream.read(buffer)) != -1) {
+                        if (body.size() + count > 4096) throw new IllegalStateException("Invalid response");
+                        body.write(buffer, 0, count);
+                    }
+                }
+                JSONObject update = new JSONObject(new String(body.toByteArray(), StandardCharsets.UTF_8));
+                int newest = update.getInt("versionCode");
+                int installed = getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
+                runOnUiThread(() -> {
+                    checkingUpdate = false;
+                    if (isFinishing() || isDestroyed()) return;
+                    if (newest > installed) {
+                        new AlertDialog.Builder(this)
+                            .setTitle("יש גרסה חדשה! 🎉")
+                            .setMessage("אפשר להוריד אותה ולהתקין על האפליקציה הקיימת. ההתקדמות נשארת במכשיר.")
+                            .setPositiveButton("עדכן עכשיו",(dialog,which)-> {
+                                try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(DOWNLOAD))); }
+                                catch (Exception e) { showMessage("לא ניתן לפתוח את הקישור כרגע."); }
+                            })
+                            .setNegativeButton("אחר כך",null).show();
+                    } else showMessage("יש לך את הגרסה העדכנית ביותר! ✓");
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> { checkingUpdate = false; if (!isFinishing() && !isDestroyed()) showMessage("לא ניתן לבדוק עדכונים כרגע. בדוק את החיבור לאינטרנט ונסה שוב."); });
+            } finally { if (connection != null) connection.disconnect(); }
+        }).start();
+    }
+
+    private void showMessage(String text) {
+        new AlertDialog.Builder(this).setMessage(text).setPositiveButton("אישור",null).show();
+    }
+
     public final class TrackerBridge {
         @JavascriptInterface public String getState() { return ProgressStore.load(MainActivity.this).toString(); }
         @JavascriptInterface public String setTask(String date,int day,int index,boolean value) {
@@ -42,5 +114,6 @@ public class MainActivity extends Activity {
             runOnUiThread(()->TodayWidget.refresh(MainActivity.this));
             return result;
         }
+        @JavascriptInterface public void checkUpdate() { runOnUiThread(()->MainActivity.this.checkUpdate()); }
     }
 }

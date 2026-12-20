@@ -22,7 +22,7 @@ section,details{border-color:#e2dcda}
 <section aria-labelledby="title"><p><span class="tag" id="dayTag">המשימות של היום</span></p><p id="stage" class="muted"></p><h2 id="title"></h2><p class="message" id="message" aria-live="polite"></p><div id="work"></div><p id="taskCount" class="muted" aria-live="polite"></p><div class="tasks" id="tasks"></div><div class="row" id="timerBox" style="margin-bottom:12px"><span class="timer" id="clock"></span><button id="start">התחל טיימר</button><button id="reset">איפוס</button></div><button class="primary" id="resume" hidden>חזרה למשימות של היום</button></section>
 <details><summary>לוח 60 הימים · צפייה בתוכנית</summary><div class="days" id="days"></div></details>
 <details><summary>איך להוסיף את הווידג׳ט למסך הבית?</summary><p>לחיצה ארוכה על שטח ריק במסך הבית של אנדרואיד, בחירה בווידג׳טים, חיפוש 60 for the Best והוספת הווידג׳ט. הסימונים נשמרים באפליקציה ובווידג׳ט באותו מכשיר.</p></details>
-<footer>באימון הליכה, קצב בינוני הוא כזה שאפשר לדבר בו. אפשר לקחת את הזמן. יום מנוחה הוא חלק מהתוכנית ואפשר לסמן אותו כדי לשמור על הרצף.</footer></main>
+<section><button id="appUpdate" class="primary" type="button" style="width:100%">עדכן עכשיו</button><p class="muted" style="margin-top:8px">בדיקת גרסה חדשה. ההתקדמות נשמרת במכשיר.</p></section><footer>באימון הליכה, קצב בינוני הוא כזה שאפשר לדבר בו. אפשר לקחת את הזמן. יום מנוחה הוא חלק מהתוכנית ואפשר לסמן אותו כדי לשמור על הרצף.</footer></main>
 <script src="calendar.js"></script>
 <script>
 const el=id=>document.getElementById(id);
@@ -127,5 +127,6 @@ window.addEventListener('focus',syncDay);
 setInterval(syncDay,1000);
 el('reset').onclick=resetTimer;
 el('start').onclick=()=>{if(end){seconds=Math.max(0,Math.ceil((end-Date.now())/1000));stop();paintClock();return}end=Date.now()+seconds*1000;paintClock();tick=setInterval(()=>{seconds=Math.max(0,Math.ceil((end-Date.now())/1000));if(!seconds)stop();paintClock()},200)};
+el('appUpdate').onclick=()=>{if(nativeTracker)nativeTracker.checkUpdate()};
 render();
 </script></html>

@@ -20,8 +20,17 @@ jobs:
           gradle-version: '8.9'
       - name: Build APK
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: 60-for-the-best-android
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: 60-for-the-best-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Locate the Android signing tool
+        run: |
+          signer="$(find "$ANDROID_HOME/build-tools" -path '*/lib/apksigner.jar' | sort -V | tail -1)"
+          test -f "$signer"
+          cp "$signer" "$RUNNER_TEMP/apksigner.jar"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-signing-tool
+          path: ${{ runner.temp }}/apksigner.jar

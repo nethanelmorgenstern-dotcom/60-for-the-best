@@ -3,10 +3,10 @@ android {
     namespace 'com.sixtybest.tracker'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.sixtybest.tracker.mini'
+        applicationId 'com.sixtybest.tracker.stable'
         minSdk 26
         targetSdk 34
         versionCode 1
-        versionName '1.1-mini'
+        versionName '1.2'
     }
 }
