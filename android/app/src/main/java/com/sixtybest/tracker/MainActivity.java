@@ -26,6 +26,11 @@ public class MainActivity extends Activity {
         "https://github.com/nethanelmorgenstern-dotcom/60-for-the-best/raw/refs/heads/android-widget/downloads/60-for-the-best-stable.apk";
     private WebView web;
     private boolean checkingUpdate;
+    private final android.os.Handler healthHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable healthTick=new Runnable(){public void run(){refreshHealth();healthHandler.postDelayed(this,60000);}};
+    private android.webkit.ValueCallback<Uri[]> fileCallback;
+    private void refreshHealth(){HealthSteps.refresh(this,()->{TodayWidget.refresh(this);if(web!=null)web.evaluateJavascript("if(typeof refreshSteps==='function')refreshSteps()",null);});}
+
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -34,13 +39,21 @@ public class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
-        web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setAllowContentAccess(true);
         web.getSettings().setAllowFileAccessFromFileURLs(false);
         web.getSettings().setAllowUniversalAccessFromFileURLs(false);
         web.getSettings().setBlockNetworkLoads(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !request.getUrl().toString().startsWith("file:///android_asset/");
+            }
+        });
+        web.setWebChromeClient(new android.webkit.WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView v,android.webkit.ValueCallback<Uri[]> cb,FileChooserParams params){
+                if(fileCallback!=null)fileCallback.onReceiveValue(null);
+                fileCallback=cb;
+                try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,603);return true;}
+                catch(Exception e){fileCallback=null;cb.onReceiveValue(null);return true;}
             }
         });
         web.addJavascriptInterface(new TrackerBridge(), "AndroidTracker");
@@ -51,6 +64,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        healthHandler.removeCallbacks(healthTick);healthHandler.post(healthTick);
         TodayWidget.refresh(this);
         ReminderReceiver.channel(this);
         ReminderReceiver.schedule(this);
@@ -60,7 +74,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override protected void onPause() { if(web != null) web.onPause(); super.onPause(); }
+    @Override protected void onPause() { healthHandler.removeCallbacks(healthTick);if(web != null) web.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
         if (web != null) { web.removeJavascriptInterface("AndroidTracker"); web.destroy(); web = null; }
         super.onDestroy();
@@ -77,9 +91,20 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==602){if(HealthSteps.permitted(this))HealthSteps.connect(this);refreshHealth();}
         if(requestCode==601){ReminderReceiver.schedule(this);TodayWidget.refresh(this);}
     }
 
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==603&&fileCallback!=null){fileCallback.onReceiveValue(resultCode==RESULT_OK&&data!=null&&data.getData()!=null?new Uri[]{data.getData()}:null);fileCallback=null;}
+    }
+    private void connectHealth(){
+        if(Build.VERSION.SDK_INT<34){showMessage("החיבור נתמך כאן ב־Android 14 ומעלה. אפשר לרשום צעדים ידנית.");return;}
+        if(!HealthSteps.owner(this).isEmpty()&&!HealthSteps.owner(this).equals(HealthSteps.active(this))){showMessage("Health Connect כבר מחובר לפרופיל אחר במכשיר. יש לנתק אותו שם תחילה.");return;}
+        if(!HealthSteps.permitted(this)){requestPermissions(new String[]{HealthSteps.READ},602);}
+        else{HealthSteps.connect(this);refreshHealth();}
+    }
     private void checkUpdate(boolean manual) {
         if (checkingUpdate || isFinishing()) return;
         checkingUpdate = true;
@@ -144,6 +169,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String setReminder(String time){String result=ProgressStore.setReminder(MainActivity.this,time).toString();runOnUiThread(()->{if(time.isEmpty())ReminderReceiver.clearNotification(MainActivity.this);TodayWidget.refresh(MainActivity.this);ReminderReceiver.schedule(MainActivity.this);});return result;}
         @JavascriptInterface public String getWidgetStyle(){return ProgressStore.widgetStyle(MainActivity.this).toString();}
         @JavascriptInterface public void setWidgetStyle(String json){ProgressStore.setWidgetStyle(MainActivity.this,json);runOnUiThread(()->TodayWidget.refresh(MainActivity.this));}
+        @JavascriptInterface public String healthSteps(){return HealthSteps.state(MainActivity.this);}
+        @JavascriptInterface public void connectHealth(){runOnUiThread(()->MainActivity.this.connectHealth());}
+        @JavascriptInterface public void disconnectHealth(){runOnUiThread(()->{HealthSteps.disconnect(MainActivity.this);refreshHealth();});}
+        @JavascriptInterface public void refreshHealth(){runOnUiThread(()->MainActivity.this.refreshHealth());}
         @JavascriptInterface public void checkUpdate() { runOnUiThread(()->MainActivity.this.checkUpdate(true)); }
     }
 }

@@ -11,6 +11,7 @@
     <TextView android:id="@+id/widget_streak" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFDC94"
         android:textSize="10sp" android:maxLines="1" android:visibility="gone"/>
+    <TextView android:id="@+id/widget_steps" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="10sp" android:maxLines="1" android:visibility="gone"/>
     <TextView android:id="@+id/tasks" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
         android:textColor="#FFFFFF" android:textSize="12sp" android:maxLines="5"

@@ -54,6 +54,10 @@ public class TodayWidget extends AppWidgetProvider {
         String name=profile==null||!style.optBoolean("name",true)?"":profile.optString("name","");
         boolean showStreak=style.optBoolean("streak",false);
         views.setViewVisibility(R.id.widget_streak,showStreak?android.view.View.VISIBLE:android.view.View.GONE);
+        long steps=HealthSteps.count(c,state.optString("id","legacy"));
+        views.setViewVisibility(R.id.widget_steps,steps>=0?android.view.View.VISIBLE:android.view.View.GONE);
+        views.setTextColor(R.id.widget_steps,accent);
+        views.setTextViewText(R.id.widget_steps,"👟 "+steps+" צעדים · סנכרון אחרון");
         views.setTextViewText(R.id.widget_streak,"🔥 רצף "+ProgressStore.streak(state)+" ימים");
         String reminder=ReminderReceiver.time(state);
         views.setTextViewText(R.id.heading, (name.isEmpty()?"":name+" · ")+"יום " + day + (done ? "  ✓" : ""));
