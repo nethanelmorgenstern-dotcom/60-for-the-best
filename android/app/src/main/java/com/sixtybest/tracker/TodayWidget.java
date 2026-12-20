@@ -25,7 +25,7 @@ public class TodayWidget extends AppWidgetProvider {
     @Override public void onReceive(Context c, Intent intent) {
         super.onReceive(c, intent);
         if (FINISH.equals(intent.getAction())) {
-            ProgressStore.finishDay(c, intent.getStringExtra("date"), intent.getIntExtra("day",-1),
+            ProgressStore.finishDay(c, intent.getStringExtra("profileId"), intent.getStringExtra("date"), intent.getIntExtra("day",-1),
                 intent.getBooleanExtra("complete",true));
             refresh(c);
         } else if (Intent.ACTION_DATE_CHANGED.equals(intent.getAction())
@@ -42,13 +42,13 @@ public class TodayWidget extends AppWidgetProvider {
         boolean done = completed != null && completed.has(key);
         boolean archived = done && !date.equals(completed.optString(key));
         views.setTextViewText(R.id.heading, "יום " + day + (done ? "  ✓" : ""));
-        views.setTextViewText(R.id.tasks, archived ? "המסלול הושלם!" : ProgressStore.summary(day));
+        views.setTextViewText(R.id.tasks, archived ? "המסלול הושלם!" : String.join("\n",ProgressStore.tasks(state,day)));
         views.setTextViewText(R.id.finish, archived ? "כל הכבוד!" : done ? "✓  הסתיים · ביטול" : "סיימתי להיום");
         views.setTextColor(R.id.finish, done ? Color.WHITE : Color.rgb(33,25,22));
         views.setInt(R.id.finish,"setBackgroundResource", done ? R.drawable.task_panel : R.drawable.task_done);
         if (!archived) {
             Intent finish = new Intent(c,TodayWidget.class).setAction(FINISH)
-                .putExtra("date",date).putExtra("day",day).putExtra("complete",!done);
+                .putExtra("profileId",state.optString("id","legacy")).putExtra("date",date).putExtra("day",day).putExtra("complete",!done);
             views.setOnClickPendingIntent(R.id.finish,PendingIntent.getBroadcast(c,id,finish,
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         } else views.setOnClickPendingIntent(R.id.finish,null);

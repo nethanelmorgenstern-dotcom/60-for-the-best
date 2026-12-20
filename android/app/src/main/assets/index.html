@@ -17,13 +17,16 @@ header progress{accent-color:#ffaa39}
 section,details{border-color:#e2dcda}
 .tasks .task{background:#f4f1ef}
 .tasks .task:has(input:checked){background:#fff1d9}
+
+[hidden]{display:none!important}.profileBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.profileBar select{flex:1;min-width:110px}input:not([type=checkbox]),select{font:inherit;border:1px solid #dad6d3;border-radius:10px;padding:10px;background:white;color:#201e20;max-width:100%}.wizard{max-width:540px;margin:0 auto 14px}.wizard h2{margin:18px 0}.wizard label{display:block;margin:9px 0}.wizard input[type=checkbox]{accent-color:#ff962e;width:19px;height:19px}.wizard .choice{display:flex;gap:10px;align-items:center;background:#faf7f5;border:1px solid #e8dfd8;border-radius:12px;padding:12px}.wizard .field{width:100%;margin-top:8px}.wizard .actions{display:flex;gap:10px;margin-top:22px}.wizard .primary{flex:1}.wizard .stepTrack{height:6px;background:#eee7e2;border-radius:99px;overflow:hidden}.wizard .stepTrack div{height:100%;background:linear-gradient(90deg,#ffdf45,#ff962e)}.opt{font-size:14px;color:#65585b}.wizard .locked{opacity:.6}.note{font-size:14px;color:#65585b}
 </style>
-<main><header><p class="eyebrow">מסלול הליכה, בטן וכוח</p><h1 dir="ltr" style="text-align:right;font-size:clamp(32px,8vw,58px)">60 for the Best</h1><p>מתחילים קל. מתקדמים בקצב שאפשר להתמיד בו.</p><label id="progressText" for="progress"></label><progress id="progress" max="60"></progress><div class="stats"><div><strong id="streak"></strong>רצף נוכחי</div><div><strong id="best"></strong>שיא אישי</div></div><div class="pulse" id="pulse" aria-label="שבעת הימים האחרונים"></div></header>
+<main><section id="wizard" class="wizard" hidden><p class="eyebrow">60 for the Best</p><div class="stepTrack"><div id="stepFill"></div></div><p id="stepLabel" class="note"></p><h2 id="question"></h2><div id="answers"></div><p id="wizardError" role="alert" class="note"></p><div class="actions"><button id="back">חזרה</button><button class="primary" id="next">המשך</button></div><button id="cancelSetup" style="margin-top:10px" hidden>ביטול</button></section><div id="dashboard"><div class="profileBar"><select id="profileSelect" aria-label="בחירת פרופיל"></select><button id="editProfile">העדפות</button><button id="addProfile">+ פרופיל</button></div><header><p class="eyebrow">מסלול אישי · 60 יום</p><h1 dir="ltr" style="text-align:right;font-size:clamp(32px,8vw,58px)">60 for the Best</h1><p id="greeting"></p><p>מתחילים קל. מתקדמים בקצב שאפשר להתמיד בו.</p><label id="progressText" for="progress"></label><progress id="progress" max="60"></progress><div class="stats"><div><strong id="streak"></strong>רצף נוכחי</div><div><strong id="best"></strong>שיא אישי</div></div><div class="pulse" id="pulse" aria-label="שבעת הימים האחרונים"></div></header>
 <section aria-labelledby="title"><p><span class="tag" id="dayTag">המשימות של היום</span></p><p id="stage" class="muted"></p><h2 id="title"></h2><p class="message" id="message" aria-live="polite"></p><div id="work"></div><p id="taskCount" class="muted" aria-live="polite"></p><div class="tasks" id="tasks"></div><div class="row" id="timerBox" style="margin-bottom:12px"><span class="timer" id="clock"></span><button id="start">התחל טיימר</button><button id="reset">איפוס</button></div><button class="primary" id="resume" hidden>חזרה למשימות של היום</button></section>
 <details><summary>לוח 60 הימים · צפייה בתוכנית</summary><div class="days" id="days"></div></details>
 <details><summary>איך להוסיף את הווידג׳ט למסך הבית?</summary><p>לחיצה ארוכה על שטח ריק במסך הבית של אנדרואיד, בחירה בווידג׳טים, חיפוש 60 for the Best והוספת הווידג׳ט. הסימונים נשמרים באפליקציה ובווידג׳ט באותו מכשיר.</p></details>
-<section><button id="appUpdate" class="primary" type="button" style="width:100%">עדכן עכשיו</button><p class="muted" style="margin-top:8px">בדיקת גרסה חדשה. ההתקדמות נשמרת במכשיר.</p></section><footer>באימון הליכה, קצב בינוני הוא כזה שאפשר לדבר בו. אפשר לקחת את הזמן. יום מנוחה הוא חלק מהתוכנית ואפשר לסמן אותו כדי לשמור על הרצף.</footer></main>
+<section><button id="appUpdate" class="primary" type="button" style="width:100%">עדכן עכשיו</button><p class="muted" style="margin-top:8px">בדיקת גרסה חדשה. ההתקדמות נשמרת במכשיר.</p></section><footer>באימון הליכה, קצב בינוני הוא כזה שאפשר לדבר בו. אפשר לקחת את הזמן. יום מנוחה הוא חלק מהתוכנית ואפשר לסמן אותו כדי לשמור על הרצף.</footer></div></main>
 <script src="calendar.js"></script>
+<script src="profiles.js"></script>
 <script>
 const el=id=>document.getElementById(id);
 const weeks=[
@@ -37,7 +40,7 @@ const weeks=[
 ['מתייצבים בקצב', [27,0,28,0,30,18,0],2,10,25],
 ['מסיימים חזק', [30,0,20,0],2,10,25]];
 const plan=weeks.flatMap(([name,walks,sets,reps,hold],w)=>walks.map((walk,i)=>({name,w,walk,sets,reps,hold,strength:i===1||i===3&&w!==8,brisk:i===2&&w>=4&&w<=7? w-2:0})));
-const taskTotal=p=>p.strength?(p.w>=2?5:4):1;
+const taskTotal=n=>labelsFor(n).length;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 function fresh(){
  const legacy=read('bitnua60',[]), completed={};
@@ -45,11 +48,13 @@ function fresh(){
  return {date:localDate(),active:nextUnfinished(completed),checks:[],completed,restarted:false};
 }
 const nativeTracker=window.AndroidTracker;
-let state=nativeTracker?JSON.parse(nativeTracker.getState()):(read('bitnua60Daily',null)||fresh());
-const persist=()=>{if(nativeTracker)return;try{localStorage.setItem('bitnua60Daily',JSON.stringify(state))}catch{}};
+let activeId=nativeTracker?JSON.parse(nativeTracker.getState()).id||'legacy':read('sixty.active','legacy');
+const storageKey=id=>id==='legacy'?'bitnua60Daily':'sixty.state.'+id;
+let state=nativeTracker?JSON.parse(nativeTracker.getState()):(read(storageKey(activeId),null)||fresh());
+const persist=()=>{if(nativeTracker)return;try{localStorage.setItem(storageKey(activeId),JSON.stringify(state))}catch{}};
 rollDay(state,localDate());persist();
 let day=state.active, seconds=0, end=0, tick=0;
-const allChecks=n=>Array.from({length:taskTotal(plan[n-1])},(_,i)=>i);
+const allChecks=n=>Array.from({length:taskTotal(n)},(_,i)=>i);
 const dayChecks=()=>new Set(day===state.active&&state.completed[day]!==null?state.checks:Object.hasOwn(state.completed,day)?allChecks(day):[]);
 const editable=()=>day===state.active&&state.date===localDate()&&state.completed[day]!==null&&(!state.completed[day]||state.completed[day]===state.date);
 function syncDay(){
@@ -62,18 +67,17 @@ function saveTask(i,isChecked){
  if(nativeTracker){state=JSON.parse(nativeTracker.setTask(state.date,day,i,isChecked));render(false);el('tasks').querySelectorAll('input')[i]?.focus();return;}
  const values=dayChecks();if(isChecked)values.add(i);else values.delete(i);
  state.checks=[...values];
- if(values.size===taskTotal(plan[day-1]))state.completed[day]=state.date;else delete state.completed[day];
+ if(values.size===taskTotal(day))state.completed[day]=state.date;else delete state.completed[day];
  persist();render(false);el('tasks').querySelectorAll('input')[i]?.focus();
 }
 function renderTasks(p){
  const tasks=el('tasks'), values=dayChecks();
- const labels=p.strength?[...el('work').querySelectorAll('li')].map(li=>li.innerHTML):[p.walk?'הליכה של '+p.walk+' דקות':'לקחתי יום מנוחה'];
- if(p.strength)el('work').querySelector('ol').remove();
+ const labels=labelsFor(day);
  tasks.replaceChildren();
  el('taskCount').textContent=values.size+' מתוך '+labels.length+' משימות הושלמו';
  labels.forEach((text,i)=>{
   const label=document.createElement('label'), box=document.createElement('input'), desc=document.createElement('span');
-  label.className='task';box.type='checkbox';box.checked=values.has(i);box.disabled=!editable();desc.innerHTML=text;
+  label.className='task';box.type='checkbox';box.checked=values.has(i);box.disabled=!editable();desc.textContent=text;
   box.onchange=()=>saveTask(i,box.checked);
   label.append(box,desc);tasks.append(label);
  });
@@ -108,15 +112,14 @@ function renderStatus(){
 }
 function paintClock(){el('clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');el('start').textContent=end?'השהיה':seconds?'הפעל טיימר':'הטיימר הסתיים';el('start').disabled=!seconds}
 function stop(){clearInterval(tick);end=0}
-function resetTimer(){stop();seconds=plan[day-1].walk*60;paintClock()}
+function resetTimer(){stop();seconds=walkFor(day)*60;paintClock()}
 function render(reset=true){
  const p=plan[day-1]; el('stage').textContent='שבוע '+(p.w+1)+' · '+p.name;
- const title=p.walk?'הליכה של '+p.walk+' דקות':p.strength?'בטן וכוח קל':'יום מנוחה';
- el('title').textContent='יום '+day+' · '+title;
- const strength='<p><strong>'+p.sets+' '+(p.sets===1?'סיבוב':'סיבובים')+'</strong> · מנוחה של 30–60 שניות בין תרגילים לפי הצורך.</p><ol><li><b>החלקת עקב</b> · '+p.reps+' לכל צד. בשכיבה עם ברכיים כפופות, מחליקים עקב קדימה ומחזירים.</li><li><b>יד ורגל נגדיות</b> · '+p.reps+' לכל צד. בעמידת שש, מושיטים יד ורגל נגדית. אפשר להתחיל ברגל בלבד.</li><li><b>קימה מכיסא יציב</b> · '+p.reps+' חזרות. קמים לאט ומתיישבים בשליטה. אפשר להיעזר בידיים.</li><li><b>דחיפה מול קיר</b> · '+p.reps+' חזרות. מניחים ידיים על הקיר, מכופפים מרפקים ודוחפים חזרה.</li>'+(p.w>=2?'<li><b>פלאנק מול קיר</b> · '+p.hold+' שניות. נשענים על האמות, שומרים על גוף ישר ונושמים כרגיל.</li>':'')+'</ol>';
- el('work').innerHTML=p.walk?'<p>מתחילים ומסיימים ב־2 דקות קלות. בשאר הזמן הולכים בקצב נוח.'+(p.brisk?' אם נוח, משלבים '+p.brisk+' קטעים של דקה מעט מהירה יותר, עם לפחות דקה קלה בין קטעים.':'')+'</p>':p.strength?strength:'<p>אין אימון חובה היום. אם רוצים, אפשר לצאת להליכה קצרה ונינוחה.</p>';
+ el('title').textContent='יום '+day+' · '+(walkFor(day)?'הליכה ותנועה':labelsFor(day)[0]==='לקחתי יום מנוחה'?'יום מנוחה':'המשימות שלך');
+ el('work').textContent='בקצב נוח, עם הפסקות לפי הצורך. ביום מנוחה אין אימון חובה.';
  renderTasks(p);
- el('timerBox').style.display=p.walk&&editable()?'flex':'none';
+ el('timerBox').style.display=walkFor(day)&&editable()?'flex':'none';
+ el('greeting').textContent=state.profile?'שלום '+state.profile.name+'!':'ברוך הבא!';
  renderStatus();if(reset)resetTimer();
 }
 function go(n){day=n;render()}
@@ -127,6 +130,21 @@ window.addEventListener('focus',syncDay);
 setInterval(syncDay,1000);
 el('reset').onclick=resetTimer;
 el('start').onclick=()=>{if(end){seconds=Math.max(0,Math.ceil((end-Date.now())/1000));stop();paintClock();return}end=Date.now()+seconds*1000;paintClock();tick=setInterval(()=>{seconds=Math.max(0,Math.ceil((end-Date.now())/1000));if(!seconds)stop();paintClock()},200)};
+el('appUpdate').hidden=!nativeTracker;
 el('appUpdate').onclick=()=>{if(nativeTracker)nativeTracker.checkUpdate()};
-render();
+function labelsFor(n){return state.plan?.[n-1]?.tasks||legacyTasks(plan[n-1]);}
+function walkFor(n){return state.plan?.[n-1]?.walk??plan[n-1].walk;}
+function profiles(){return nativeTracker?JSON.parse(nativeTracker.listProfiles()):read('sixty.profiles',[{id:'legacy',name:'הפרופיל שלי'}]);}
+function refreshProfiles(){const sel=el('profileSelect');sel.replaceChildren();for(const p of profiles()){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.append(o)}sel.value=activeId;}
+function switchProfile(id){persist();if(nativeTracker){state=JSON.parse(nativeTracker.switchProfile(id));activeId=state.id||'legacy';}else{activeId=id;localStorage.setItem('sixty.active',JSON.stringify(id));state=read(storageKey(id),null)||fresh();rollDay(state,localDate());persist();}refreshProfiles();go(state.active);if(!state.profile)openWizard('edit');}
+let draft,step,mode;
+function openWizard(m){mode=m;draft=m==='edit'&&state.profile?JSON.parse(JSON.stringify(state.profile)):defaultProfile();step=0;el('dashboard').hidden=true;el('wizard').hidden=false;el('cancelSetup').hidden=!state.profile&&m==='edit';showStep();}
+function closeWizard(){el('wizard').hidden=true;el('dashboard').hidden=false;refreshProfiles();go(state.active);}
+function saveProfile(){const id=mode==='new'?'p-'+Date.now()+'-'+Math.random().toString(36).slice(2,9):activeId;let target=mode==='new'?{date:localDate(),active:1,checks:[],completed:{},restarted:false}:state;const schedule=makePlan(draft,plan);if(mode==='edit'){for(let n=1;n<=60;n++){if(Object.hasOwn(target.completed,n)||(n===target.active&&target.checks.length)){schedule[n-1]=target.plan?.[n-1]||{tasks:legacyTasks(plan[n-1]),walk:plan[n-1].walk};}}}
+ if(nativeTracker){state=JSON.parse(nativeTracker.saveProfile(id,JSON.stringify(draft),JSON.stringify(schedule),mode==='new'));activeId=state.id||id;}else{persist();target.profile=draft;target.plan=schedule;state=target;activeId=id;const list=profiles().filter(p=>p.id!==id);list.push({id,name:draft.name});localStorage.setItem('sixty.profiles',JSON.stringify(list));localStorage.setItem('sixty.active',JSON.stringify(id));persist();}
+ closeWizard();}
+el('profileSelect').onchange=e=>switchProfile(e.target.value);el('editProfile').onclick=()=>openWizard('edit');el('addProfile').onclick=()=>openWizard('new');el('cancelSetup').onclick=closeWizard;
+el('back').onclick=()=>{if(step>0){step--;showStep();}};el('next').onclick=()=>{if(!validateStep())return;if(step<questions.length-1){step++;showStep()}else saveProfile()};
+refreshProfiles();render();if(!state.profile)openWizard('edit');
+if(!nativeTracker&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></html>

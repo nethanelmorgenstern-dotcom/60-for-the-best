@@ -114,6 +114,9 @@ public class MainActivity extends Activity {
             runOnUiThread(()->TodayWidget.refresh(MainActivity.this));
             return result;
         }
+        @JavascriptInterface public String listProfiles(){return ProgressStore.profiles(MainActivity.this).toString();}
+        @JavascriptInterface public String switchProfile(String id){String result=ProgressStore.switchProfile(MainActivity.this,id).toString();runOnUiThread(()->TodayWidget.refresh(MainActivity.this));return result;}
+        @JavascriptInterface public String saveProfile(String id,String profile,String plan,boolean create){String result=ProgressStore.saveProfile(MainActivity.this,id,profile,plan,create).toString();runOnUiThread(()->TodayWidget.refresh(MainActivity.this));return result;}
         @JavascriptInterface public void checkUpdate() { runOnUiThread(()->MainActivity.this.checkUpdate()); }
     }
 }
