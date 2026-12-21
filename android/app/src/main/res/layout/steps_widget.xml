@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/steps_widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="5dp" android:background="@drawable/widget_panel">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:layoutDirection="ltr">
+        <ImageView android:id="@+id/step_footprint" android:layout_width="24dp" android:layout_height="24dp" android:scaleType="fitCenter" android:contentDescription="@null"/>
+        <TextView android:id="@+id/steps_widget_count" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textStyle="bold" android:textColor="#FFFFFF" android:textSize="24sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14sp" android:autoSizeMaxTextSize="26sp" android:autoSizeStepGranularity="1sp" android:includeFontPadding="false" android:maxLines="1"/>
+        <ImageView android:id="@+id/step_goal_ring" android:layout_width="24dp" android:layout_height="24dp" android:scaleType="fitCenter" android:contentDescription="@null"/>
+    </LinearLayout>
+    <TextView android:id="@+id/steps_widget_caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFB545" android:textSize="10sp" android:includeFontPadding="false" android:maxLines="1" android:text="צעדים היום"/>
+</LinearLayout>

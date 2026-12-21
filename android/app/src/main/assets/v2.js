@@ -20,7 +20,7 @@ function settingsPage(page){for(const n of ['main','account','training','appeara
 function deleteLocalProfile(){
  const name=state.profile?.name||'הפרופיל שלי';if(!confirm('למחוק את הפרופיל של '+name+' ואת כל ההתקדמות שלו? הפעולה בלתי הפיכה.'))return;
  const id=activeId,group=readGroup();if(group?.members.some(m=>m.id===id))localStorage.removeItem('sixty.localGroup');
- const keys=[storageKey(id),'sixty.game.1.'+id,'sixty.game.celebrated.'+id,'sixty.settings.2.'+id,'sixty.widgetStyle.'+id,'sixty.stepGoal.'+id,'sixty.reminder.sent.'+id,'sixty.feedback.2.'+id,'sixty.chests.2.'+id];
+ const keys=[storageKey(id),'sixty.game.1.'+id,'sixty.game.celebrated.'+id,'sixty.settings.2.'+id,'sixty.widgetStyle.'+id,'sixty.stepGoal.'+id,'sixty.reminder.sent.'+id,'sixty.feedback.2.'+id,'sixty.chests.2.'+id,'sixty.stepGoal.asked.21.'+id,'sixty.steps.celebrated.'+id];
  if(nativeTracker){state=JSON.parse(nativeTracker.deleteProfile(id));activeId=state.id||'legacy'}
  else{let list=profiles().filter(p=>p.id!==id);keys.forEach(k=>localStorage.removeItem(k));if(id==='legacy')localStorage.removeItem('bitnua60');if(!list.length)list=[{id:'legacy',name:'הפרופיל שלי'}];activeId=list[0].id;localStorage.setItem('sixty.profiles',JSON.stringify(list));localStorage.setItem('sixty.active',JSON.stringify(activeId));state=read(storageKey(activeId),null)||fresh();rollDay(state,localDate());persist()}
  keys.filter(k=>k!==storageKey(id)).forEach(k=>localStorage.removeItem(k));el('settingsDialog').close();refreshProfiles();go(state.active);refreshReminder(true);if(state.profile)selectTab('home');else openWizard('edit');

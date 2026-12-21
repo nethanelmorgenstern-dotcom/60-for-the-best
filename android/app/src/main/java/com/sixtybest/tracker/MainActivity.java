@@ -159,6 +159,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String finishRest(){return ProgressStore.load(MainActivity.this).toString();}
         @JavascriptInterface public String deleteProfile(String id){String result=ProgressStore.deleteProfile(MainActivity.this,id).toString();runOnUiThread(()->{ReminderReceiver.clearNotification(MainActivity.this);TodayWidget.refresh(MainActivity.this);ReminderReceiver.schedule(MainActivity.this);});return result;}
         @JavascriptInterface public void setStrictTimer(boolean strict){ProgressStore.strictTimer(MainActivity.this,strict);runOnUiThread(()->TodayWidget.refresh(MainActivity.this));}
+        @JavascriptInterface public boolean pinWidget(String kind){
+            if(android.os.Build.VERSION.SDK_INT<26)return false;
+            android.appwidget.AppWidgetManager m=android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
+            if(!m.isRequestPinAppWidgetSupported())return false;
+            Class<?> cls=CompactWidget.classFor(kind);
+            runOnUiThread(()->{try{if(!m.requestPinAppWidget(new android.content.ComponentName(MainActivity.this,cls),null,null))showMessage("הוספה לא זמינה כרגע. אפשר להוסיף דרך מסך הבית.");}catch(Exception e){showMessage("אפשר להוסיף דרך מסך הבית: לחיצה ארוכה > ווידג׳טים.");}});
+            return true;
+        }
         @JavascriptInterface public void setStepGoal(long goal){ProgressStore.setStepGoal(MainActivity.this,goal);runOnUiThread(()->TodayWidget.refresh(MainActivity.this));}
 
         @JavascriptInterface public String getState() { return ProgressStore.load(MainActivity.this).toString(); }
