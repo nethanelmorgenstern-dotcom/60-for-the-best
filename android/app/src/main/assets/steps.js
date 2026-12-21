@@ -18,7 +18,7 @@ function initSteps(){
  el('connectHealth').onclick=()=>nativeTracker?.connectHealth?.();
  el('refreshHealth').onclick=()=>nativeTracker?.refreshHealth?.();
  el('disconnectHealth').onclick=()=>nativeTracker?.disconnectHealth?.();
- el('saveStepGoal').onclick=()=>{const v=el('stepGoal').value.trim(),n=Number(v);if(!v){localStorage.removeItem(stepGoalKey());refreshSteps();return}if(!Number.isInteger(n)||n<1||n>200000){el('goalStatus').textContent='יש להזין מספר שלם וחיובי';return}localStorage.setItem(stepGoalKey(),JSON.stringify(n));refreshSteps()};
+ el('saveStepGoal').onclick=()=>{const v=el('stepGoal').value.trim(),n=Number(v);if(!v){localStorage.removeItem(stepGoalKey());nativeTracker?.setStepGoal?.(0);refreshSteps();return}if(!Number.isInteger(n)||n<1||n>200000){el('goalStatus').textContent='יש להזין מספר שלם וחיובי';return}localStorage.setItem(stepGoalKey(),JSON.stringify(n));nativeTracker?.setStepGoal?.(n);refreshSteps()};
  el('openStepEntry').onclick=()=>{selectTab('home');el('stepsTitle').scrollIntoView({block:'center'})};
- el('friendsAccount').onclick=()=>selectTab('profile');
+ el('friendsAccount').onclick=()=>openSettings('about');
 }

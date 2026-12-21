@@ -69,7 +69,9 @@ final class ProgressStore {
                 state.put("restarted", missed && state.getJSONArray("checks").length() > 0);
                 state.put("date", today()).put("active", nextUnfinished(completed)).put("checks", new JSONArray());
             }
-            if (raw == null || !oldDate.equals(state.getString("date"))) persist(c, state);
+            JSONObject current=state.optJSONArray("plan")==null?null:state.optJSONArray("plan").optJSONObject(state.optInt("active",1)-1);
+            if(current!=null&&current.optBoolean("rest")&&!state.getJSONObject("completed").has(String.valueOf(state.optInt("active",1)))){state.getJSONObject("completed").put(String.valueOf(state.optInt("active",1)),today());persist(c,state);}
+            else if (raw == null || !oldDate.equals(state.getString("date"))) persist(c, state);
             return state;
         } catch (JSONException e) {
             try { JSONObject state = fresh(); persist(c, state); return state; }
@@ -81,7 +83,7 @@ final class ProgressStore {
         JSONArray plan=state.optJSONArray("plan");
         JSONObject entry=plan==null?null:plan.optJSONObject(day-1);
         JSONArray list=entry==null?null:entry.optJSONArray("tasks");
-        if(list==null||list.length()==0)return tasks(day);
+        if(list==null)return tasks(day);
         String[] result=new String[list.length()];
         for(int i=0;i<result.length;i++)result[i]=list.optString(i);
         return result;
@@ -105,7 +107,7 @@ final class ProgressStore {
             JSONObject profile=new JSONObject(profileJson);
             JSONArray plan=new JSONArray(planJson);
             if(plan.length()!=60||profile.optString("name").trim().isEmpty())return old;
-            for(int i=0;i<60;i++){JSONArray t=plan.getJSONObject(i).getJSONArray("tasks");if(t.length()<1||t.length()>12)return old;}
+            for(int i=0;i<60;i++){JSONArray t=plan.getJSONObject(i).getJSONArray("tasks");if(t.length()>12||(t.length()==0&&!plan.getJSONObject(i).optBoolean("rest")))return old;}
             JSONArray list=profiles(c),updated=new JSONArray();
             for(int i=0;i<list.length();i++){JSONObject item=list.getJSONObject(i);if(!id.equals(item.optString("id")))updated.put(item);else if(create)return old;}
             JSONObject state=create?fresh():old;
@@ -134,8 +136,26 @@ final class ProgressStore {
             String theme=in.optString("theme","dark");
             if(!theme.equals("red")&&!theme.equals("light"))theme="dark";
             style.put("theme",theme).put("name",in.optBoolean("name",true)).put("reminder",in.optBoolean("reminder",true)).put("streak",in.optBoolean("streak",false)).put("compact",in.optBoolean("compact",false));
-            JSONObject state=load(c);state.put("widgetStyle",style);persist(c,state);
+            JSONObject variants=in.optJSONObject("variants");if(variants!=null){JSONObject safe=new JSONObject();for(String kind:new String[]{"tasks","progress","steps","map","large"}){JSONObject v=variants.optJSONObject(kind);if(v==null)continue;String t=v.optString("theme","dark");if(!t.equals("dark")&&!t.equals("red")&&!t.equals("light"))t="dark";safe.put(kind,new JSONObject().put("theme",t).put("name",v.optBoolean("name",true)).put("reminder",v.optBoolean("reminder",false)).put("streak",v.optBoolean("streak",false)).put("compact",v.optBoolean("compact",false)).put("stepStyle",v.optString("stepStyle","number")));}style.put("variants",safe);}JSONObject state=load(c);state.put("widgetStyle",style);persist(c,state);
         }catch(JSONException ignored){}
+    }
+    static synchronized JSONObject deleteProfile(Context c,String id){
+        JSONObject state=load(c);if(!activeId(c).equals(id))return state;
+        try {
+            JSONArray list=profiles(c),next=new JSONArray();
+            for(int i=0;i<list.length();i++){JSONObject p=list.getJSONObject(i);if(!id.equals(p.optString("id")))next.put(p);}
+            if(next.length()==0)next.put(new JSONObject().put("id","legacy").put("name","הפרופיל שלי"));
+            if(HealthSteps.owner(c).equals(id))HealthSteps.disconnect(c);
+            c.getSharedPreferences(PREF,Context.MODE_PRIVATE).edit().remove(keyFor(id)).putString("profiles",next.toString()).putString("activeId",next.getJSONObject(0).getString("id")).commit();
+            c.getSharedPreferences("reminders",Context.MODE_PRIVATE).edit().remove("sent."+id).apply();
+            return load(c);
+        }catch(JSONException e){return state;}
+    }
+    static synchronized void strictTimer(Context c,boolean strict){
+        JSONObject state=load(c);try{state.put("strictTimer",strict);persist(c,state);}catch(JSONException ignored){}
+    }
+    static synchronized void setStepGoal(Context c,long goal){
+        JSONObject state=load(c);try{state.put("stepGoal",Math.max(0,goal));persist(c,state);}catch(JSONException ignored){}
     }
     static boolean checked(JSONObject state, int index) {
         JSONArray checks = state.optJSONArray("checks");
@@ -165,7 +185,7 @@ final class ProgressStore {
 
     static synchronized JSONObject finishDay(Context c, String profileId, String date, int day, boolean complete) {
         JSONObject state = load(c);
-        if(!activeId(c).equals(profileId))return state;
+        if(day<1||day>60||!activeId(c).equals(profileId)||tasks(state,day).length==0||state.optBoolean("strictTimer",false))return state;
         try {
             JSONObject completed = state.getJSONObject("completed");
             String key = Integer.toString(day);

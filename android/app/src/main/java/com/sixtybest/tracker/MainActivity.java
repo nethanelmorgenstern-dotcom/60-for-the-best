@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override public void onBackPressed(){if(web==null){super.onBackPressed();return;}web.evaluateJavascript("(()=>{let d=document.querySelector('dialog[open]');if(d){if(d.id==='workoutDialog')document.getElementById('closeWorkout').click();else d.close();return true}return false})()",v->{if(!"true".equals(v))finish();});}
     @Override protected void onPause() { healthHandler.removeCallbacks(healthTick);if(web != null) web.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
         if (web != null) { web.removeJavascriptInterface("AndroidTracker"); web.destroy(); web = null; }
@@ -155,6 +156,11 @@ public class MainActivity extends Activity {
     }
 
     public final class TrackerBridge {
+        @JavascriptInterface public String finishRest(){return ProgressStore.load(MainActivity.this).toString();}
+        @JavascriptInterface public String deleteProfile(String id){String result=ProgressStore.deleteProfile(MainActivity.this,id).toString();runOnUiThread(()->{ReminderReceiver.clearNotification(MainActivity.this);TodayWidget.refresh(MainActivity.this);ReminderReceiver.schedule(MainActivity.this);});return result;}
+        @JavascriptInterface public void setStrictTimer(boolean strict){ProgressStore.strictTimer(MainActivity.this,strict);runOnUiThread(()->TodayWidget.refresh(MainActivity.this));}
+        @JavascriptInterface public void setStepGoal(long goal){ProgressStore.setStepGoal(MainActivity.this,goal);runOnUiThread(()->TodayWidget.refresh(MainActivity.this));}
+
         @JavascriptInterface public String getState() { return ProgressStore.load(MainActivity.this).toString(); }
         @JavascriptInterface public String setTask(String date,int day,int index,boolean value) {
             String result=ProgressStore.setTask(MainActivity.this,date,day,index,value).toString();

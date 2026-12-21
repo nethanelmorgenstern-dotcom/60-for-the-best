@@ -59,7 +59,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         }
         PendingIntent midnight=alarm(c,MIDNIGHT);
         mgr.cancel(midnight);
-        if(AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,TodayWidget.class)).length>0) {
+        if(AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,TodayWidget.class)).length>0||CompactWidget.hasWidgets(c)) {
             mgr.set(AlarmManager.RTC,now.toLocalDate().plusDays(1).atStartOfDay(now.getZone()).toInstant().toEpochMilli(),midnight);
         }
     }

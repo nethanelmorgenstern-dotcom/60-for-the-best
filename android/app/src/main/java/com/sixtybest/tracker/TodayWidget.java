@@ -18,6 +18,7 @@ public class TodayWidget extends AppWidgetProvider {
         int[] ids = manager.getAppWidgetIds(new ComponentName(c, TodayWidget.class));
         JSONObject state = ProgressStore.load(c);
         for (int id : ids) render(c, manager, id, state);
+        CompactWidget.refresh(c);
     }
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); ReminderReceiver.schedule(c); }
@@ -44,7 +45,7 @@ public class TodayWidget extends AppWidgetProvider {
         boolean done = completed != null && completed.has(key);
         boolean archived = done && !date.equals(completed.optString(key));
         JSONObject profile=state.optJSONObject("profile");
-        JSONObject style=state.optJSONObject("widgetStyle");
+        JSONObject style=CompactWidget.style(state,"large");
         if(style==null)style=new JSONObject();
         String theme=style.optString("theme","dark");
         int fg=theme.equals("light")?Color.rgb(73,40,36):Color.WHITE;
@@ -65,6 +66,7 @@ public class TodayWidget extends AppWidgetProvider {
         views.setViewVisibility(R.id.reminder,reminder.isEmpty()||!style.optBoolean("reminder",true)?android.view.View.GONE:android.view.View.VISIBLE);
         String[] tasks=ProgressStore.tasks(state,day);
         StringBuilder lines=new StringBuilder();
+        if(tasks.length==0)lines.append("יום מנוחה");
         for(int index=0;index<tasks.length;index++){
             if(index>0)lines.append("\n");
             lines.append(ProgressStore.checked(state,index)?"✓ ":"• ").append(tasks[index]);
@@ -73,12 +75,12 @@ public class TodayWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.finish, archived ? "כל הכבוד!" : done ? "✓  הסתיים · ביטול" : "סיימתי להיום");
         views.setTextColor(R.id.finish, done||theme.equals("light") ? Color.WHITE : theme.equals("red")?Color.rgb(136,37,45):Color.rgb(33,25,22));
         views.setInt(R.id.finish,"setBackgroundResource", done ? R.drawable.task_panel : theme.equals("light")?R.drawable.widget_button_red:theme.equals("red")?R.drawable.widget_button_light:R.drawable.task_done);
-        if (!archived) {
+        if (!archived && tasks.length>0 && !state.optBoolean("strictTimer",false)) {
             Intent finish = new Intent(c,TodayWidget.class).setAction(FINISH)
                 .putExtra("profileId",state.optString("id","legacy")).putExtra("date",date).putExtra("day",day).putExtra("complete",!done);
             views.setOnClickPendingIntent(R.id.finish,PendingIntent.getBroadcast(c,id,finish,
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-        } else views.setOnClickPendingIntent(R.id.finish,null);
+        } else {views.setTextViewText(R.id.finish,tasks.length==0?"יום מנוחה":archived?"כל הכבוד!":"פתח אימון");views.setOnClickPendingIntent(R.id.finish,PendingIntent.getActivity(c,id,new Intent(c,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));}
         Intent open = new Intent(c,MainActivity.class);
         PendingIntent launch = PendingIntent.getActivity(c,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.heading,launch);

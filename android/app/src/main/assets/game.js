@@ -17,37 +17,51 @@ function refreshGame(){const g=gameData(),n=Object.keys(state.completed).length,
 }
 function initGame(){el('funToggle').onchange=()=>changeGame({fun:el('funToggle').checked});el('openAdventure').onclick=()=>selectTab('map');el('mapJumpToday').onclick=jumpToCurrentMap;el('editProfilePhoto').onclick=()=>el('profilePhoto').click();el('answerUpdateQuestion').onclick=answerUpdateQuestion;el('removePhoto').onclick=()=>changeGame({photo:''});el('profilePhoto').onchange=e=>{const f=e.target.files?.[0];if(!f||!f.type.startsWith('image/'))return;const image=new Image(),url=URL.createObjectURL(f),owner=activeId;image.onload=()=>{try{if(owner!==activeId)return;const c=document.createElement('canvas'),size=240,scale=size/Math.max(image.width,image.height);c.width=Math.max(1,Math.round(image.width*scale));c.height=Math.max(1,Math.round(image.height*scale));c.getContext('2d').drawImage(image,0,0,c.width,c.height);changeGame({photo:c.toDataURL('image/jpeg',0.8)})}finally{URL.revokeObjectURL(url)}};image.onerror=()=>URL.revokeObjectURL(url);image.src=url;e.target.value=''}}
 
-const dreamLands=[['עמק הזריחה','🌄'],['יער פיות','🌿'],['אגם הכוכבים','💧'],['איי העננים','☁️'],['הרי הזוהר','⛰️'],['ארמון הירח','🌙']];
+const dreamLands=['עמק הזריחה','יער פיות','אגם הכוכבים','איי העננים','הרי הזוהר','ארמון הירח'];
 let mapRenderedSignature='';
+function drawMapTrail(canvas,points){
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ // The road follows the actual station positions, from one illustrated land to the next.
+ const coords=[[.5,0],...points,[.5,1]].map(([x,y])=>[x*360,y*720]);
+ ctx.lineJoin='round';ctx.lineCap='round';
+ function road(){ctx.beginPath();ctx.moveTo(...coords[0]);for(let i=1;i<coords.length;i++){const a=coords[i-1],b=coords[i],mid=(a[1]+b[1])/2;ctx.bezierCurveTo(a[0],mid,b[0],mid,b[0],b[1])}}
+ for(const [width,color] of [[28,'rgba(47,39,58,.38)'],[23,'#846e53'],[18,'#efdcad'],[12,'#f8eacb']]){road();ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
+ ctx.setLineDash([3,8]);road();ctx.lineWidth=2;ctx.strokeStyle='#b29168';ctx.stroke();ctx.setLineDash([]);
+}
 function renderDreamMap(){
  const map=el('adventureMap'),sig=activeId+'|'+state.active+'|'+Object.keys(state.completed).join(',');
  if(sig===mapRenderedSignature)return;mapRenderedSignature=sig;map.replaceChildren();
- const finish=document.createElement('div');finish.className='mapFinish';finish.textContent='👑 היעד · יום 60';map.append(finish);
+ const finish=document.createElement('div');finish.className='mapFinish';finish.textContent='סוף המסע · יום 60';map.append(finish);
+ const course=[.48,.27,.19,.38,.68,.80,.65,.35,.22,.49];
  for(let land=5;land>=0;land--){
   const region=document.createElement('div');region.className='mapLand';region.dataset.land=land;
-  const title=document.createElement('h3');title.className='landTitle';const icon=document.createElement('span');icon.textContent=dreamLands[land][1];title.append(icon,document.createTextNode(dreamLands[land][0]));region.append(title);
-  for(let i=(land+1)*10;i>land*10;i--){
+  const title=document.createElement('h3');title.className='landTitle';title.textContent=dreamLands[land];const subtitle=document.createElement('small');subtitle.textContent='ימים '+(land*10+1)+'–'+((land+1)*10);title.append(subtitle);region.append(title);
+  const trail=document.createElement('canvas');trail.className='mapTrail';trail.width=360;trail.height=720;trail.setAttribute('aria-hidden','true');region.append(trail);
+  const points=[];
+  for(let j=0;j<10;j++){
+   const i=(land+1)*10-j;
    const done=Object.hasOwn(state.completed,i),current=i===state.active,locked=!done&&!current;
-   const row=document.createElement('div');row.className='dreamNode';row.id='dream-day-'+i;
-   const pos=[0,1,2,1,0,-1,-2,-1][(i-1)%8];row.dataset.side=pos===0?'center':pos<0?'left':'right';
-   const b=gameButton('',()=>{if(locked)return;selectTab('tasks');go(i)});b.className=done?'mapDone':current?'mapNow':'mapLocked';b.disabled=locked;b.style.setProperty('--offset',(pos*30)+'px');
-   const glyph=document.createElement('span');glyph.textContent=done?'✓':locked?'🔒':'✦';const dayLabel=document.createElement('small');dayLabel.textContent='יום '+i;b.append(glyph,dayLabel);
+   const x=land%2===0?course[j]:1-course[j],y=.14+j*.087;points.push([x,y]);
+   const row=document.createElement('div');row.className='dreamNode';row.id='dream-day-'+i;row.style.setProperty('--left',(100*x)+'%');row.style.setProperty('--top',(100*y)+'%');
+   const b=gameButton('',()=>{if(locked)return;selectTab('tasks');go(i)});b.className=done?'mapDone':current?'mapNow':'mapLocked';b.disabled=locked;
+   const number=document.createElement('span');number.textContent=i;b.append(number);
+   const status=document.createElement('span');status.className=locked?'nodeLock':'nodeState';if(!locked)status.textContent=done?'✓':'כאן';b.append(status);
    b.setAttribute('aria-label','יום '+i+(done?', הושלם':locked?', נעול':', התחנה שלך'));if(current&&!done)b.setAttribute('aria-current','step');row.append(b);
    if(current&&!done){const flag=document.createElement('span');flag.className='mapNodeFlag';flag.textContent='התחנה שלך';row.append(flag)}
    region.append(row);
-  }map.append(region);
+  }drawMapTrail(trail,points);map.append(region);
  }
- const start=document.createElement('div');start.className='mapStart';start.textContent='🌱 כאן מתחילה הדרך';map.append(start);
+ const start=document.createElement('div');start.className='mapStart';start.textContent='כאן מתחילה הדרך';map.append(start);
 }
 function jumpToCurrentMap(){renderDreamMap();requestAnimationFrame(()=>el('dream-day-'+state.active)?.scrollIntoView({block:'center',behavior:'auto'}))}
 function maybeAskUpdateQuestion(){
- if(!state.profile||gameData().mapQuestion18)return;
+ if(!state.profile||gameData().mapQuestion20)return;
  el('updateMapYes').checked=!!gameData().fun;el('updateMapNo').checked=!gameData().fun;
  el('wizard').hidden=true;el('dashboard').hidden=true;el('updateQuestion').hidden=false;window.scrollTo?.(0,0);
 }
 function answerUpdateQuestion(){
  if(!el('updateMapYes').checked&&!el('updateMapNo').checked){el('updateQuestionFeedback').textContent='בחר אפשרות להמשך';return}
- changeGame({fun:el('updateMapYes').checked,mapQuestion18:true});
- if(!gameData().mapQuestion18){el('updateQuestionFeedback').textContent='לא הצלחנו לשמור. נסה שוב';return}
+ changeGame({fun:el('updateMapYes').checked,mapQuestion18:true,mapQuestion20:true});
+ if(!gameData().mapQuestion20){el('updateQuestionFeedback').textContent='לא הצלחנו לשמור. נסה שוב';return}
  el('updateQuestion').hidden=true;el('dashboard').hidden=false;selectTab('home');
 }
