@@ -25,6 +25,7 @@ public class TodayWidget extends AppWidgetProvider {
 
     @Override public void onReceive(Context c, Intent intent) {
         super.onReceive(c, intent);
+        if(CompactWidget.TASK.equals(intent.getAction())) {CompactWidget.applyTask(c,intent);return;}
         if (FINISH.equals(intent.getAction())) {
             ProgressStore.finishDay(c, intent.getStringExtra("profileId"), intent.getStringExtra("date"), intent.getIntExtra("day",-1),
                 intent.getBooleanExtra("complete",true));
@@ -65,17 +66,25 @@ public class TodayWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.reminder,reminder.isEmpty()?"":"🔔 "+reminder+(ReminderReceiver.allowed(c)?"":" · יש לאפשר התראות"));
         views.setViewVisibility(R.id.reminder,reminder.isEmpty()||!style.optBoolean("reminder",true)?android.view.View.GONE:android.view.View.VISIBLE);
         String[] tasks=ProgressStore.tasks(state,day);
-        StringBuilder lines=new StringBuilder();
-        if(tasks.length==0)lines.append("יום מנוחה");
+        views.removeAllViews(R.id.widget_task_rows);
+        views.setViewVisibility(R.id.tasks,tasks.length==0||archived?android.view.View.VISIBLE:android.view.View.GONE);
+        views.setViewVisibility(R.id.widget_task_rows,tasks.length==0||archived?android.view.View.GONE:android.view.View.VISIBLE);
+        views.setTextViewText(R.id.tasks,archived?"המסלול הושלם!":"יום מנוחה");
         for(int index=0;index<tasks.length;index++){
-            if(index>0)lines.append("\n");
-            lines.append(ProgressStore.checked(state,index)?"✓ ":"• ").append(tasks[index]);
+            RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.widget_task_row);
+            boolean checked=done||ProgressStore.checked(state,index);
+            row.setImageViewBitmap(R.id.row_check,CompactWidget.checkbox(accent,checked));
+            row.setContentDescription(R.id.row_check,checked?"בטל סימון משימה":"סמן משימה");
+            row.setTextViewText(R.id.row_label,tasks[index]);row.setTextColor(R.id.row_label,fg);
+            PendingIntent toggle=CompactWidget.taskIntent(c,TodayWidget.class,id,state,index);
+            row.setOnClickPendingIntent(R.id.row_check,toggle);row.setOnClickPendingIntent(R.id.row_label,toggle);
+            views.addView(R.id.widget_task_rows,row);
         }
-        views.setTextViewText(R.id.tasks, archived ? "המסלול הושלם!" : done?"כל המשימות הושלמו!":style.optBoolean("compact",false)?state.optJSONArray("checks").length()+" מתוך "+tasks.length+" משימות":lines.toString());
         views.setTextViewText(R.id.finish, archived ? "כל הכבוד!" : done ? "✓  הסתיים · ביטול" : "סיימתי להיום");
         views.setTextColor(R.id.finish, done||theme.equals("light") ? Color.WHITE : theme.equals("red")?Color.rgb(136,37,45):Color.rgb(33,25,22));
         views.setInt(R.id.finish,"setBackgroundResource", done ? R.drawable.task_panel : theme.equals("light")?R.drawable.widget_button_red:theme.equals("red")?R.drawable.widget_button_light:R.drawable.task_done);
-        if (!archived && tasks.length>0 && !state.optBoolean("strictTimer",false)) {
+        boolean stepTask=false;for(String task:tasks)if(task.contains("יעד הצעדים"))stepTask=true;
+        if (!archived && tasks.length>0 && !stepTask && !state.optBoolean("strictTimer",false)) {
             Intent finish = new Intent(c,TodayWidget.class).setAction(FINISH)
                 .putExtra("profileId",state.optString("id","legacy")).putExtra("date",date).putExtra("day",day).putExtra("complete",!done);
             views.setOnClickPendingIntent(R.id.finish,PendingIntent.getBroadcast(c,id,finish,

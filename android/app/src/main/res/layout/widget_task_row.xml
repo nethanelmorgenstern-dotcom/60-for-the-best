@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layoutDirection="rtl">
+<ImageView android:id="@+id/row_check" android:layout_width="28dp" android:layout_height="28dp" android:padding="3dp" android:scaleType="fitCenter" android:contentDescription="סימון משימה"/>
+<TextView android:id="@+id/row_label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="12sp" android:maxLines="2" android:ellipsize="end" android:textColor="#FFFFFF" android:includeFontPadding="false"/>
+</LinearLayout>
