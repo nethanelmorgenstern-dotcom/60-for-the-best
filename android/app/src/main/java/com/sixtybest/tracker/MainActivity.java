@@ -26,6 +26,8 @@ public class MainActivity extends Activity {
         "https://github.com/nethanelmorgenstern-dotcom/60-for-the-best/raw/refs/heads/android-widget/downloads/60-for-the-best-stable.apk";
     private WebView web;
     private boolean checkingUpdate;
+    private boolean updatePromptOpen;
+    private long lastUpdateCheck;
     private final android.os.Handler healthHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable healthTick=new Runnable(){public void run(){refreshHealth();healthHandler.postDelayed(this,60000);}};
     private android.webkit.ValueCallback<Uri[]> fileCallback;
@@ -59,11 +61,11 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new TrackerBridge(), "AndroidTracker");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
-        checkUpdate(false);
     }
 
     @Override protected void onResume() {
         super.onResume();
+        if(lastUpdateCheck==0 || android.os.SystemClock.elapsedRealtime()-lastUpdateCheck>=120000L)checkUpdate(false);
         healthHandler.removeCallbacks(healthTick);healthHandler.post(healthTick);
         TodayWidget.refresh(this);
         ReminderReceiver.channel(this);
@@ -107,16 +109,19 @@ public class MainActivity extends Activity {
         else{HealthSteps.connect(this);refreshHealth();}
     }
     private void checkUpdate(boolean manual) {
-        if (checkingUpdate || isFinishing()) return;
+        if (isFinishing() || updatePromptOpen) return;
+        if(checkingUpdate){if(manual)showMessage("בדיקת העדכון כבר מתבצעת. נא להמתין רגע.");return;}
         checkingUpdate = true;
+        lastUpdateCheck=android.os.SystemClock.elapsedRealtime();
         new Thread(() -> {
             HttpsURLConnection connection = null;
             try {
-                connection = (HttpsURLConnection) new URL(UPDATE_MANIFEST).openConnection();
+                connection = (HttpsURLConnection) new URL(UPDATE_MANIFEST+"?check="+System.currentTimeMillis()).openConnection();
                 connection.setConnectTimeout(10000);
                 connection.setReadTimeout(10000);
                 connection.setUseCaches(false);
-                connection.setRequestProperty("Cache-Control","no-cache");
+                connection.setRequestProperty("Cache-Control","no-cache, no-store, max-age=0");
+                connection.setRequestProperty("Pragma","no-cache");
                 connection.setInstanceFollowRedirects(false);
                 if (connection.getResponseCode() != 200) throw new IllegalStateException("Update check unavailable");
                 ByteArrayOutputStream body = new ByteArrayOutputStream();
@@ -130,20 +135,23 @@ public class MainActivity extends Activity {
                 JSONObject update = new JSONObject(new String(body.toByteArray(), StandardCharsets.UTF_8));
                 if(!getPackageName().equals(update.optString("packageName")))throw new IllegalStateException("Invalid update package");
                 int newest = update.getInt("versionCode");
+                String releaseName=update.optString("versionName",Integer.toString(newest));
                 int installed = getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
                 runOnUiThread(() -> {
                     checkingUpdate = false;
                     if (isFinishing() || isDestroyed()) return;
                     if (newest > installed) {
-                        new AlertDialog.Builder(this)
-                            .setTitle("יש גרסה חדשה! 🎉")
+                        updatePromptOpen=true;
+                        AlertDialog prompt=new AlertDialog.Builder(this)
+                            .setTitle("גרסה "+releaseName+" זמינה! 🎉")
                             .setMessage("אפשר להוריד אותה ולהתקין על האפליקציה הקיימת. ההתקדמות נשארת במכשיר.")
                             .setPositiveButton("עדכן עכשיו",(dialog,which)-> {
-                                try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(DOWNLOAD))); }
+                                try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(DOWNLOAD+"?version="+newest))); }
                                 catch (Exception e) { showMessage("לא ניתן לפתוח את הקישור כרגע."); }
                             })
-                            .setNegativeButton("אחר כך",null).show();
-                    } else if(manual)showMessage("יש לך את הגרסה העדכנית ביותר! ✓");
+                            .setNegativeButton("אחר כך",null).create();
+                        prompt.setOnDismissListener(dialog->updatePromptOpen=false);prompt.show();
+                    } else if(manual)showMessage("יש לך את הגרסה העדכנית ביותר! ✓ ("+releaseName+")");
                 });
             } catch (Exception error) {
                 runOnUiThread(() -> { checkingUpdate = false; if (manual && !isFinishing() && !isDestroyed()) showMessage("לא ניתן לבדוק עדכונים כרגע. בדוק את החיבור לאינטרנט ונסה שוב."); });
