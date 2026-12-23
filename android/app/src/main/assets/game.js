@@ -5,7 +5,8 @@ function gameKey(){return 'sixty.game.1.'+activeId}
 function gameData(){return {fun:!!state.profile?.fun,theme:'classic',unlocked:['classic'],avatar:'🦊',photo:'',bonus:{},...read(gameKey(),{})}}
 function changeGame(patch){const g={...gameData(),...patch};try{localStorage.setItem(gameKey(),JSON.stringify(g));}catch{el('gameNotice').textContent='לא היה מקום לשמור את השינוי';return;}refreshGame()}
 function gameButton(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
-function refreshGame(){const g=gameData(),n=Object.keys(state.completed).length,earned=n*10,spent=gameThemes.filter(x=>g.unlocked.includes(x[0])).reduce((a,x)=>a+x[3],0);
+const dailyPointReward=10;
+function refreshGame(){const g=gameData(),n=Object.keys(state.completed).length,earned=n*dailyPointReward,spent=gameThemes.filter(x=>g.unlocked.includes(x[0])).reduce((a,x)=>a+x[3],0);
  document.body.dataset.gameTheme=g.theme;el('funToggle').checked=g.fun;el('adventureCard').hidden=!g.fun;el('gamePoints').textContent=Math.max(0,earned-spent)+' 🪙';el('gameAvatar').textContent=g.avatar;el('profileImage').hidden=!g.photo;if(g.photo)el('profileImage').src=g.photo;else el('profileImage').removeAttribute('src');el('profilePlaceholder').hidden=!!g.photo;el('profilePlaceholder').textContent=state.profile?.name?.trim()?.[0]||'●';el('removePhoto').hidden=!g.photo;el('profileDisplayName').textContent=state.profile?.name||'הפרופיל שלי';el('mapTab').hidden=!g.fun;if(!g.fun&&navTab==='map')selectTab('home');
  const st=streaks(state.completed,localDate());el('gameStats').textContent=Math.round(n/60*100)+'% מהמסלול';el('profileDays').textContent=n+'/60';el('profileStreak').textContent=st.current;el('profileBest').textContent=st.best;el('profileProgressBar').value=n;el('homeAdventureStatus').textContent='תחנה '+state.active+' מתוך 60 · '+n+' הושלמו';el('mapProgressText').textContent=n+' מתוך 60 ימים הושלמו';
  renderDreamMap();
@@ -23,20 +24,28 @@ const worldArt=['valley','forest','lake','clouds','mountains','castle'];
 let mapRenderedSignature='',viewWorld=null;
 function renderDreamMap(){
  const currentWorld=Math.min(5,Math.floor((state.active-1)/10)),world=viewWorld===null?currentWorld:Math.min(viewWorld,currentWorld),currentCity=Math.floor(((state.active-1)%10)/2),doneCount=Object.keys(state.completed).length;
- const map=el('adventureMap'),sig=activeId+'|'+state.active+'|'+world+'|'+Object.keys(state.completed).join(',');if(sig===mapRenderedSignature)return;mapRenderedSignature=sig;map.replaceChildren();
+ const map=el('adventureMap'),sig=activeId+'|'+state.active+'|'+world+'|'+Object.keys(state.completed).join(',')+'|'+(state.checks||[]).join(',')+'|'+labelsFor(state.active).length;if(sig===mapRenderedSignature)return;mapRenderedSignature=sig;map.replaceChildren();
  const track=el('worldTrack');track.replaceChildren();for(let i=0;i<6;i++){const b=gameButton(String(i+1),()=>{viewWorld=i;renderDreamMap()});b.className='worldDot'+(world===i?' selected':'')+(i===currentWorld?' current':'');b.disabled=i>currentWorld;b.setAttribute('aria-label','עולם '+(i+1)+' · '+dreamLands[i]+(i>currentWorld?', נעול':''));if(world===i)b.setAttribute('aria-current','step');track.append(b)}
  const hero=document.createElement('div');hero.className='treasureHeader';const caption=document.createElement('div');const title=document.createElement('h3');title.textContent=dreamLands[world];const sub=document.createElement('small');sub.textContent='עולם '+(world+1)+' מתוך 6';caption.append(sub,title);hero.append(caption);map.append(hero);
  const cities=document.createElement('div');cities.className='treasureBoard';cities.setAttribute('aria-label','מסלול מפת האוצר');
- const positions=[[73,12],[28,31],[73,50],[28,69],[73,88]];
+ const positions=[[73,14],[28,32],[73,50],[28,68],[73,86]];
  const ns='http://www.w3.org/2000/svg',route=document.createElementNS(ns,'svg');route.setAttribute('viewBox','0 0 100 100');route.setAttribute('preserveAspectRatio','none');route.setAttribute('aria-hidden','true');route.classList.add('treasureRoute');
  for(let j=0;j<4;j++){const [x,y]=positions[j],[nx,ny]=positions[j+1],p=document.createElementNS(ns,'path');p.setAttribute('d',`M ${x} ${y} C ${x} ${y+12} ${nx} ${ny-12} ${nx} ${ny}`);p.classList.add('treasureLeg');if(world<currentWorld||(world===currentWorld&&j<currentCity))p.classList.add('traveled');route.append(p)}
  cities.append(route);
  for(let j=0;j<5;j++){
-   const first=world*10+j*2+1,last=first+1,completed=Object.hasOwn(state.completed,first)&&Object.hasOwn(state.completed,last),active=world===currentWorld&&j===currentCity&&!completed;const tile=document.createElement('article');tile.className='treasureStop'+(active?' cityActive':completed?' cityComplete':' cityLocked');tile.style.left=positions[j][0]+'%';tile.style.top=positions[j][1]+'%';
-   const marker=document.createElement('div');marker.className='treasureMarker';marker.setAttribute('aria-hidden','true');marker.textContent=completed?'✓':j===4?'×':String(j+1);tile.append(marker);
-   const name=document.createElement('strong');name.textContent=cityNames[world][j];tile.append(name);
-   const nodes=document.createElement('div');nodes.className='cityDays';for(const d of [first,last]){const finished=Object.hasOwn(state.completed,d),available=finished||d===state.active;const b=gameButton((finished?'✓ ': '')+d,()=>{if(available){selectTab('tasks');go(d)}});b.className=finished?'cityDay checked':d===state.active?'cityDay active':'cityDay';b.disabled=!available;b.setAttribute('aria-label','יום '+d+(finished?' הושלם':available?' היום שלך':' נעול'));nodes.append(b)}tile.append(nodes);
-   const tag=document.createElement('small');tag.className='cityStatus';tag.textContent=active?'כאן אתה':completed?'הושלמה':j===4?'האוצר נעול':'נעולה';tile.append(tag);cities.append(tile);
+   const first=world*10+j*2+1,last=first+1,completed=Object.hasOwn(state.completed,first)&&Object.hasOwn(state.completed,last),active=world===currentWorld&&j===currentCity&&doneCount<60;
+   const tile=document.createElement('article');tile.className='treasureStop'+(active?' cityActive':completed?' cityComplete':' cityLocked');tile.style.left=positions[j][0]+'%';tile.style.top=positions[j][1]+'%';
+   if(active){
+     const todayDone=Object.hasOwn(state.completed,state.active),total=labelsFor(state.active).length,remaining=todayDone?0:Math.max(0,total-new Set((state.checks||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<total)).size);
+     const marker=document.createElement('span');marker.className='treasureX';marker.setAttribute('aria-hidden','true');marker.textContent='×';tile.append(marker);
+     const info=gameButton('',()=>{selectTab('tasks');go(state.active)});info.className='treasureCurrentInfo';
+     const tasks=document.createElement('strong');tasks.textContent=todayDone?'היום הושלם ✓':remaining===1?'נותרה משימה אחת':'נותרו '+remaining+' משימות';
+     const points=document.createElement('span');points.className='treasurePrize';points.textContent=todayDone?'קיבלת '+dailyPointReward+' נקודות':'+'+dailyPointReward+' נקודות בסיום היום';
+     info.append(tasks,points);info.setAttribute('aria-label','יום '+state.active+' · '+tasks.textContent+' · '+points.textContent+' · פתח משימות');tile.append(info);
+   }else{
+     const marker=gameButton(completed?'✓':'',()=>{if(completed){selectTab('tasks');go(last)}});marker.className='treasurePin'+(completed?' finished':'');marker.disabled=!completed;marker.setAttribute('aria-label',cityNames[world][j]+' · '+(completed?'הושלמה':'נעולה'));tile.append(marker);
+   }
+   cities.append(tile);
  }map.append(cities);
  const next=document.createElement('div');next.className='nextWorld';next.textContent=doneCount===60?'כל הכבוד! המסע הושלם':world<5?'העולם הבא: '+dreamLands[world+1]+' · '+(world<currentWorld?'פתוח':'ייפתח לאחר 5 ערים'):'העולם האחרון';map.append(next);
  el('mapJumpToday').hidden=world===currentWorld;el('mapProgressText').textContent=doneCount+' מתוך 60 ימים הושלמו';

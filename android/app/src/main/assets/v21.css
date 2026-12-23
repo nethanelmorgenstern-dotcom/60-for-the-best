@@ -49,3 +49,15 @@
 .treasureStop .cityStatus{font-size:11px;color:inherit}
 .cityMap .nextWorld{background:#eed6a7;color:#654323;border-top:1px solid #bd935c;font-weight:700}
 @media(max-width:375px){.treasureBoard{min-height:425px}.treasureStop{width:44%;gap:2px}.treasureStop strong{font-size:11px}.treasureStop .cityDay{min-height:27px;font-size:12px}.treasureMarker{width:21px;height:21px;font-size:12px}.treasureStop .cityStatus{font-size:10px}}
+
+/* 2.4: keep the parchment visible; only the current location has a mission/reward label. */
+.treasureBoard .treasureStop{width:auto;max-width:none;background:none;border:0;box-shadow:none;padding:0;gap:0;filter:none}
+.treasureBoard .treasureStop.cityActive{width:47%;max-width:180px;background:none;border:0;box-shadow:none;gap:0;z-index:2}
+.treasureX{font-family:Georgia,serif;font-size:67px;font-weight:900;color:#b02025;line-height:.78;display:block;transform:rotate(-9deg);text-shadow:0 2px #7f181c35;user-select:none}
+.treasureCurrentInfo{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;width:100%;padding:8px 5px;min-height:54px;border:1px solid #a85e35;border-radius:11px;background:#fff0c9f5;color:#60381f;box-shadow:0 2px 5px #51290840;line-height:1.15}
+.treasureCurrentInfo strong{font-size:14px;color:#652b1e}
+.treasurePrize{font-size:12px;font-weight:800;color:#a45316}
+.treasurePin{width:25px;height:25px;min-height:25px;border-radius:50%;padding:0;background:#9d927b;border:2px solid #6d5a3c;color:#fff3c9;box-shadow:0 1px 2px #5c402c55;font-size:15px}
+.treasurePin:disabled{opacity:1;background:#b1a792;border-color:#8c806a}
+.treasurePin.finished{background:#697e51;border-color:#435d35}
+@media(max-width:375px){.treasureX{font-size:57px}.treasureCurrentInfo strong{font-size:13px}.treasurePrize{font-size:11px}}
