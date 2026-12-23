@@ -21,3 +21,31 @@
 .previewCheck{font-size:32px;font-weight:700;line-height:1;flex:none}
 .widgetPreview[data-kind=tasks] #previewTasks{font-size:14px}
 .widgetPreview[data-kind=large] #previewTasks{font-size:13px;text-align:right}
+
+/* 2.3 — shoe prints and a single antique treasure chart. */
+.shoeTrail{width:94px;height:54px;flex:none;color:#242125;display:block;margin:-8px 0 -8px}
+.stepsCard .topLine{min-height:48px}.stepsCard .stepsHero{margin-top:8px}
+.adventureHome .mapThumb{object-fit:cover;object-position:center 65%}
+.cityMap{background:#e8c58e;border:1px solid #ae814e;border-radius:20px;padding:0;box-shadow:0 4px 12px #6d431e26}
+.treasureHeader{padding:12px 14px 9px;background:#eed6a7;color:#633c25;text-align:center;border-bottom:1px solid #be935c}
+.treasureHeader h3{margin:3px 0 0;font-size:23px;color:#58351e;line-height:1.1;font-family:Georgia,serif;font-weight:800}
+.treasureHeader small{font-size:12px;font-weight:700;color:#82572f}
+.treasureBoard{position:relative;aspect-ratio:3/4;min-height:405px;max-height:630px;background:#dbba80 url('treasure-map.webp') center/100% 100% no-repeat;isolation:isolate;overflow:hidden}
+.treasureRoute{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
+.treasureLeg{stroke:#805535;stroke-width:2.5;stroke-dasharray:6 7;stroke-linecap:round;vector-effect:non-scaling-stroke;fill:none;opacity:.64}
+.treasureLeg.traveled{stroke:#a42d24;stroke-width:3;opacity:1}
+.treasureStop{position:absolute;transform:translate(-50%,-50%);z-index:1;width:43%;max-width:178px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;padding:5px 4px 6px;border-radius:12px;background:#f3e5cbd9;box-shadow:0 2px 5px #51290830;border:1px solid #9c805b;color:#614c37;text-align:center}
+.treasureStop strong{font-size:12px;line-height:1.2;white-space:normal;color:inherit}
+.treasureMarker{display:grid;place-items:center;background:#887b69;color:#fff;width:24px;height:24px;border-radius:50%;font-weight:800;font-size:14px;box-shadow:0 1px 3px #563d2255;border:1px solid #f8e9bd}
+.treasureStop.cityLocked{color:#6a665d;background:#e5e0d3e8;border-color:#aaa293;filter:grayscale(.7)}
+.treasureStop.cityComplete{background:#e5e3d8e8;color:#565c4f;border-color:#8e957f}
+.treasureStop.cityComplete .treasureMarker{background:#6b7e5e}
+.treasureStop.cityActive{background:#fff0c9f2;border:2px solid #bc492e;box-shadow:0 2px 0 #ad6334,0 0 0 3px #f6dc8c6a;transform:translate(-50%,-50%);color:#843a1d}
+.treasureStop.cityActive .treasureMarker{background:#b92b31;color:#fff4c8;border-color:#ffdd81}
+.treasureStop .cityDays{max-width:112px;gap:5px}
+.treasureStop .cityDay{min-height:30px;width:43px;font-size:13px;border-radius:8px}
+.treasureStop .cityDay:disabled{background:#d0cec7;color:#65625d}
+.treasureStop .cityDay.checked{background:#d5e1ca;color:#3f5637}
+.treasureStop .cityStatus{font-size:11px;color:inherit}
+.cityMap .nextWorld{background:#eed6a7;color:#654323;border-top:1px solid #bd935c;font-weight:700}
+@media(max-width:375px){.treasureBoard{min-height:425px}.treasureStop{width:44%;gap:2px}.treasureStop strong{font-size:11px}.treasureStop .cityDay{min-height:27px;font-size:12px}.treasureMarker{width:21px;height:21px;font-size:12px}.treasureStop .cityStatus{font-size:10px}}
