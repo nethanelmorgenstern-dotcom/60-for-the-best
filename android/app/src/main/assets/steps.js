@@ -15,7 +15,7 @@ function refreshSteps(){
  el('stepsStatus').textContent=connected?'Health Connect':supported?'לא מחובר ל־Health Connect':nativeTracker?'Health Connect אינו זמין':'צעדים זמינים באפליקציית Android';
  el('healthStatus').textContent=h?.otherProfile?'מחובר לפרופיל אחר':connected?(n!==null?'עודכן ב־'+new Date(h.updated).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'עדיין אין נתוני צעדים זמינים'):supported?'חיבור לקבלת צעדים אוטומטית.':'פתחו באפליקציה המותקנת כדי לחבר צעדים.';
  el('goalStatus').textContent=goal?(hit?'כל הכבוד! היעד הושג':(n===null?'יעד יומי: '+goal.toLocaleString('he-IL'):n.toLocaleString('he-IL')+' / '+goal.toLocaleString('he-IL'))):'ללא יעד יומי';
- el('optionalStepTask').hidden=!(goal&&day===state.active&&weeklyMissionDay(day)===day);
+ el('optionalStepTask').hidden=!(!challengePending(day)&&goal&&day===state.active&&weeklyMissionDay(day)===day);
  el('stepTaskStatus').textContent=hit?'✓ היעד היומי הושג!':n===null?'מחכה לנתוני Health Connect · משימת רשות':n.toLocaleString('he-IL')+' / '+goal.toLocaleString('he-IL')+' צעדים · רשות';
  el('openStepEntry').textContent=connected?'לצעדים שלי':'לחיבור Health Connect';
  if(navTab==='widget'&&widgetDraft)previewWidget();

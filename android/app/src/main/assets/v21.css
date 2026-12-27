@@ -61,3 +61,6 @@
 .treasurePin:disabled{opacity:1;background:#b1a792;border-color:#8c806a}
 .treasurePin.finished{background:#697e51;border-color:#435d35}
 @media(max-width:375px){.treasureX{font-size:57px}.treasureCurrentInfo strong{font-size:13px}.treasurePrize{font-size:11px}}
+
+/* Simplified challenge onboarding */
+.wizard .challengeChoice{cursor:pointer;min-height:58px;gap:14px;background:#fff;border:1px solid #e5dedb;padding:12px 14px;margin:8px 0}.wizard .challengeChoice:has(input:checked){background:#fff2eb;border-color:#b92b31;box-shadow:0 0 0 1px #b92b31}.challengeChoice input{accent-color:#b92b31;width:20px;height:20px;flex:0 0 20px}.challengeChoice strong,.challengeChoice small{display:block}.challengeChoice small{font-size:13px;color:#65585b;line-height:1.4;margin-top:3px}.wizard .challengeChoice.locked{opacity:.6;cursor:not-allowed}.wizard .note{line-height:1.6}.wizard .field{width:100%;font-size:17px}

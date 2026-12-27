@@ -143,8 +143,8 @@ public class MainActivity extends Activity {
                     if (newest > installed) {
                         updatePromptOpen=true;
                         AlertDialog prompt=new AlertDialog.Builder(this)
-                            .setTitle("גרסה "+releaseName+" זמינה! 🎉")
-                            .setMessage("אפשר להוריד אותה ולהתקין על האפליקציה הקיימת. ההתקדמות נשארת במכשיר.")
+                            .setTitle("גרסה חדשה זמינה! 🎉")
+                            .setMessage("אפשר להוריד אותה ולהתקין על האפליקציה הקיימת. אין צורך להסיר את האפליקציה.")
                             .setPositiveButton("עדכן עכשיו",(dialog,which)-> {
                                 try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(DOWNLOAD+"?version="+newest))); }
                                 catch (Exception e) { showMessage("לא ניתן לפתוח את הקישור כרגע."); }

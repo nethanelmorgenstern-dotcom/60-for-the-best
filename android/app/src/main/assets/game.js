@@ -39,8 +39,8 @@ function renderDreamMap(){
      const todayDone=Object.hasOwn(state.completed,state.active),total=labelsFor(state.active).length,remaining=todayDone?0:Math.max(0,total-new Set((state.checks||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<total)).size);
      const marker=document.createElement('span');marker.className='treasureX';marker.setAttribute('aria-hidden','true');marker.textContent='×';tile.append(marker);
      const info=gameButton('',()=>{selectTab('tasks');go(state.active)});info.className='treasureCurrentInfo';
-     const tasks=document.createElement('strong');tasks.textContent=todayDone?'היום הושלם ✓':remaining===1?'נותרה משימה אחת':'נותרו '+remaining+' משימות';
-     const points=document.createElement('span');points.className='treasurePrize';points.textContent=todayDone?'קיבלת '+dailyPointReward+' נקודות':'+'+dailyPointReward+' נקודות בסיום היום';
+     const tasks=document.createElement('strong');tasks.textContent=challengePending(state.active)?'המשימות בהכנה':todayDone?'היום הושלם ✓':remaining===1?'נותרה משימה אחת':'נותרו '+remaining+' משימות';
+     const points=document.createElement('span');points.className='treasurePrize';points.hidden=challengePending(state.active);points.textContent=todayDone?'קיבלת '+dailyPointReward+' נקודות':'+'+dailyPointReward+' נקודות בסיום היום';
      info.append(tasks,points);info.setAttribute('aria-label','יום '+state.active+' · '+tasks.textContent+' · '+points.textContent+' · פתח משימות');tile.append(info);
    }else{
      const marker=gameButton(completed?'✓':'',()=>{if(completed){selectTab('tasks');go(last)}});marker.className='treasurePin'+(completed?' finished':'');marker.disabled=!completed;marker.setAttribute('aria-label',cityNames[world][j]+' · '+(completed?'הושלמה':'נעולה'));tile.append(marker);

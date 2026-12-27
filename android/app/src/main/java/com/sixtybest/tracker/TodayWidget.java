@@ -69,7 +69,7 @@ public class TodayWidget extends AppWidgetProvider {
         views.removeAllViews(R.id.widget_task_rows);
         views.setViewVisibility(R.id.tasks,tasks.length==0||archived?android.view.View.VISIBLE:android.view.View.GONE);
         views.setViewVisibility(R.id.widget_task_rows,tasks.length==0||archived?android.view.View.GONE:android.view.View.VISIBLE);
-        views.setTextViewText(R.id.tasks,archived?"המסלול הושלם!":"יום מנוחה");
+        views.setTextViewText(R.id.tasks,archived?"המסלול הושלם!":ProgressStore.pending(state,day)?"המשימות בהכנה":"יום מנוחה");
         for(int index=0;index<tasks.length;index++){
             RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.widget_task_row);
             boolean checked=done||ProgressStore.checked(state,index);
@@ -89,7 +89,7 @@ public class TodayWidget extends AppWidgetProvider {
                 .putExtra("profileId",state.optString("id","legacy")).putExtra("date",date).putExtra("day",day).putExtra("complete",!done);
             views.setOnClickPendingIntent(R.id.finish,PendingIntent.getBroadcast(c,id,finish,
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
-        } else {views.setTextViewText(R.id.finish,tasks.length==0?"יום מנוחה":archived?"כל הכבוד!":"פתח אימון");views.setOnClickPendingIntent(R.id.finish,PendingIntent.getActivity(c,id,new Intent(c,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));}
+        } else {views.setTextViewText(R.id.finish,tasks.length==0?(ProgressStore.pending(state,day)?"פתח אפליקציה":"יום מנוחה"):archived?"כל הכבוד!":"פתח אימון");views.setOnClickPendingIntent(R.id.finish,PendingIntent.getActivity(c,id,new Intent(c,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));}
         Intent open = new Intent(c,MainActivity.class);
         PendingIntent launch = PendingIntent.getActivity(c,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.heading,launch);

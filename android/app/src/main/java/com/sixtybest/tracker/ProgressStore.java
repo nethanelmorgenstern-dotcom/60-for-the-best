@@ -79,6 +79,11 @@ final class ProgressStore {
         }
     }
 
+    static boolean pending(JSONObject state,int day){
+        JSONArray plan=state.optJSONArray("plan");
+        JSONObject entry=plan==null?null:plan.optJSONObject(day-1);
+        return entry!=null&&entry.optBoolean("pending");
+    }
     static String[] tasks(JSONObject state,int day) {
         JSONArray plan=state.optJSONArray("plan");
         JSONObject entry=plan==null?null:plan.optJSONObject(day-1);
@@ -107,10 +112,20 @@ final class ProgressStore {
             JSONObject profile=new JSONObject(profileJson);
             JSONArray plan=new JSONArray(planJson);
             if(plan.length()!=60||profile.optString("name").trim().isEmpty())return old;
-            for(int i=0;i<60;i++){JSONArray t=plan.getJSONObject(i).getJSONArray("tasks");if(t.length()>12||(t.length()==0&&!plan.getJSONObject(i).optBoolean("rest")))return old;}
+            for(int i=0;i<60;i++){JSONArray t=plan.getJSONObject(i).getJSONArray("tasks");if(t.length()>12||(t.length()==0&&!plan.getJSONObject(i).optBoolean("rest")&&!plan.getJSONObject(i).optBoolean("pending")))return old;}
             JSONArray list=profiles(c),updated=new JSONArray();
             for(int i=0;i<list.length();i++){JSONObject item=list.getJSONObject(i);if(!id.equals(item.optString("id")))updated.put(item);else if(create)return old;}
-            JSONObject state=create?fresh():old;
+            JSONObject previous=old.optJSONObject("profile");
+            boolean challenge=profile.optInt("challengeVersion")==1;
+            if(challenge){
+                int age=profile.optInt("age",0);
+                String difficulty=profile.optString("difficulty");
+                if(age<1||age>120||!profile.optString("challenge").matches("plank|pullup|core|legs|squat|pushup")||!difficulty.matches("easy|medium|hard|veryHard")||(difficulty.equals("veryHard")&&age<16))return old;
+            }
+            boolean reset=challenge&&(previous==null||previous.optInt("challengeVersion")!=1||!previous.optString("challenge").equals(profile.optString("challenge"))||old.getJSONObject("completed").length()==60);
+            if(reset&&!create&&previous!=null)c.getSharedPreferences(PREF,Context.MODE_PRIVATE).edit().putString("previousChallenge."+id,old.toString()).commit();
+            JSONObject state=create||reset?fresh():old;
+            if(reset&&!create){if(old.has("widgetStyle"))state.put("widgetStyle",old.getJSONObject("widgetStyle"));state.put("strictTimer",old.optBoolean("strictTimer"));state.put("stepGoal",old.optLong("stepGoal"));}
             state.put("id",id).put("profile",profile).put("plan",plan);
             updated.put(new JSONObject().put("id",id).put("name",profile.getString("name")));
             c.getSharedPreferences(PREF,Context.MODE_PRIVATE).edit().putString("activeId",id).putString("profiles",updated.toString()).putString(keyFor(id),state.toString()).commit();
@@ -146,7 +161,7 @@ final class ProgressStore {
             for(int i=0;i<list.length();i++){JSONObject p=list.getJSONObject(i);if(!id.equals(p.optString("id")))next.put(p);}
             if(next.length()==0)next.put(new JSONObject().put("id","legacy").put("name","הפרופיל שלי"));
             if(HealthSteps.owner(c).equals(id))HealthSteps.disconnect(c);
-            c.getSharedPreferences(PREF,Context.MODE_PRIVATE).edit().remove(keyFor(id)).putString("profiles",next.toString()).putString("activeId",next.getJSONObject(0).getString("id")).commit();
+            c.getSharedPreferences(PREF,Context.MODE_PRIVATE).edit().remove(keyFor(id)).remove("previousChallenge."+id).putString("profiles",next.toString()).putString("activeId",next.getJSONObject(0).getString("id")).commit();
             c.getSharedPreferences("reminders",Context.MODE_PRIVATE).edit().remove("sent."+id).apply();
             return load(c);
         }catch(JSONException e){return state;}

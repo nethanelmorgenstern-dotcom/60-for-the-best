@@ -103,7 +103,7 @@ public class CompactWidget extends AppWidgetProvider {
         String title="",value=""; int taskIndex=-1; boolean button=false,bar=false;int percent=0;
         if(type.equals("tasks")){
             String[] tasks=ProgressStore.tasks(state,day);title="יום "+day;
-            if(tasks.length==0)value="יום מנוחה";
+            if(tasks.length==0)value=ProgressStore.pending(state,day)?"המשימות בהכנה":"יום מנוחה";
             else {
                 taskIndex=0;for(int k=0;k<tasks.length;k++)if(!ProgressStore.checked(state,k)){taskIndex=k;break;}
                 value=tasks[taskIndex];title+=" · "+(done?tasks.length:state.optJSONArray("checks").length())+"/"+tasks.length;
