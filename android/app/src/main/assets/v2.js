@@ -40,7 +40,7 @@ function finishSession(feedback){if(!session)return;const s=session,opts=setting
 }
 function renderTraining(){
  const e=entryFor(day),active=entryFor(state.active),pending=challengePending(day),rest=restFor(day),moves=e?.moves||[];
- el('comingSoonCard').hidden=!pending;el('comingSoonCard').querySelector('p').textContent=state.profile?.age<8?'המסלול המובנה מיועד מגיל 8. לילדים צעירים יותר מומלץ לשחק ולנוע עם מבוגר.':'האתגר הזה בתכנון ויהיה זמין בקרוב.';el('readingSoon').hidden=state.profile?.lifestyle!=='reading';el('openWorkout').hidden=pending||rest||!moves.length;el('openWorkout').disabled=false;el('openWorkout').textContent='הוראות ואימון';el('openWorkout').onclick=()=>moves.length?openChallengeMove(0):openWorkout();
+ el('comingSoonCard').hidden=!pending;el('comingSoonCard').querySelector('p').textContent=state.profile?.age<8?'המסלול המובנה מיועד מגיל 8. לילדים צעירים יותר מומלץ לשחק ולנוע עם מבוגר.':'האתגר הזה בתכנון ויהיה זמין בקרוב.';el('readingSoon').hidden=state.profile?.lifestyle!=='reading';el('openWorkout').hidden=true;el('openWorkout').disabled=false;el('openWorkout').textContent='הוראות ואימון';el('openWorkout').onclick=()=>moves.length?openChallengeMove(0):openWorkout();
  el('restNote').hidden=!rest;el('timerBox').hidden=true;
  el('work').textContent=pending?'הבחירה שלך נשמרה.':rest?'היום מוקדש להתאוששות. שישי ושבת הם ימי מנוחה.':'בצעו רק מה שמתאים לכם. חלקו את הזמן או החזרות למקטעים; מותר לנוח או לעצור.';
  el('homeTodayTitle').textContent=challengePending(state.active)?'Coming Soon':restFor(state.active)?'יום התאוששות':active?.tasks?.[0]||'המשימות שלך';

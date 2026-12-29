@@ -263,7 +263,9 @@ final class ProgressStore {
         LocalDate cursor = LocalDate.now();
         if (!dates.contains(cursor.toString())) cursor = cursor.minusDays(1);
         int result = 0;
-        while (dates.contains(cursor.toString())) { result++; cursor = cursor.minusDays(1); }
+        JSONObject profile=state.optJSONObject("profile");
+        boolean weekendFree=profile!=null&&profile.optInt("planVersion")==4;
+        while (dates.contains(cursor.toString()) || (weekendFree && (cursor.getDayOfWeek().getValue()==5||cursor.getDayOfWeek().getValue()==6))) { if(dates.contains(cursor.toString()))result++; cursor = cursor.minusDays(1); }
         return result;
     }
 }

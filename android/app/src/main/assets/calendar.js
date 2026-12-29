@@ -13,14 +13,17 @@ function rollDay(state,today){
  state.checks=[];
  return true;
 }
-function streaks(completed,today){
+function streaks(completed,today,weekendFree=false){
  const dates=new Set(Object.values(completed).filter(d=>d&&d<=today));
+ const free=d=>weekendFree&&[5,6].includes(new Date(d+'T12:00:00').getDay());
  let current=0,best=0,run=0,previous='';
  for(const date of [...dates].sort()){
-  run=previous===dateOffset(date,-1)?run+1:1;
+  let prior=dateOffset(date,-1);
+  while(free(prior)&&!dates.has(prior))prior=dateOffset(prior,-1);
+  run=previous===prior?run+1:1;
   best=Math.max(best,run);previous=date;
  }
  let cursor=dates.has(today)?today:dateOffset(today,-1);
- while(dates.has(cursor)){current++;cursor=dateOffset(cursor,-1)}
+ while(dates.has(cursor)||free(cursor)){if(dates.has(cursor))current++;cursor=dateOffset(cursor,-1)}
  return {current,best,dates};
 }
