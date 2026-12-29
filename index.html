@@ -111,16 +111,16 @@ function renderTasks(p){
  });
 }
 function renderStatus(){
- const today=localDate(), {current,best,dates}=streaks(state.completed,today);
+ const today=localDate(), {current,best,dates}=streaks(state.completed,today,state.profile?.planVersion===4);
  const completed=Object.keys(state.completed).length;
  el('streak').textContent='🔥 '+current;el('best').textContent=best+' ימים';
  el('progress').value=completed;el('progressText').textContent=completed+' מתוך 60 ימי מסלול הושלמו';
  const pulse=el('pulse');pulse.replaceChildren();
  for(let i=-6;i<=0;i++){
   const key=dateOffset(today,i), [y,m,d]=key.split('-').map(Number), cell=document.createElement('span');
-  cell.textContent=dates.has(key)?'✓':String(d);
+  cell.textContent=dates.has(key)?'✓':state.profile?.planVersion===4&&[5,6].includes(new Date(key+'T12:00:00').getDay())?'–':String(d);
   cell.classList.toggle('hit',dates.has(key));
-  cell.setAttribute('aria-label',d+'/'+m+(dates.has(key)?' הושלם':' לא הושלם'));
+  cell.setAttribute('aria-label',d+'/'+m+(dates.has(key)?' הושלם':state.profile?.planVersion===4&&[5,6].includes(new Date(key+'T12:00:00').getDay())?' יום מנוחה':' לא הושלם'));
   if(i===0)cell.setAttribute('aria-current','date');pulse.append(cell);
  }
  const live=day===state.active, finished=Object.hasOwn(state.completed,day);
