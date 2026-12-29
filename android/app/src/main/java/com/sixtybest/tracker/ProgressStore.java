@@ -69,6 +69,7 @@ final class ProgressStore {
                 state.put("restarted", missed && state.getJSONArray("checks").length() > 0);
                 state.put("date", today()).put("active", nextUnfinished(completed)).put("checks", new JSONArray());
             }
+            if(!today().equals(oldDate)) alignChallengeCalendar(state);
             JSONObject current=state.optJSONArray("plan")==null?null:state.optJSONArray("plan").optJSONObject(state.optInt("active",1)-1);
             if(current!=null&&current.optBoolean("rest")&&!state.getJSONObject("completed").has(String.valueOf(state.optInt("active",1)))){state.getJSONObject("completed").put(String.valueOf(state.optInt("active",1)),today());persist(c,state);}
             else if (raw == null || !oldDate.equals(state.getString("date"))) persist(c, state);
@@ -76,6 +77,25 @@ final class ProgressStore {
         } catch (JSONException e) {
             try { JSONObject state = fresh(); persist(c, state); return state; }
             catch (JSONException impossible) { throw new IllegalStateException(impossible); }
+        }
+    }
+
+    // Align remaining slots to the actual date after an interrupted day; never change completed entries.
+    private static void alignChallengeCalendar(JSONObject state) throws JSONException {
+        JSONObject p=state.optJSONObject("profile");
+        JSONArray plan=state.optJSONArray("plan");
+        if(p==null||p.optInt("planVersion")!=4||plan==null)return;
+        int active=state.optInt("active",1);
+        LocalDate base=LocalDate.parse(state.optString("date",today()));
+        for(int i=active-1;i<plan.length();i++){
+            if(state.getJSONObject("completed").has(String.valueOf(i+1))||(i+1==active&&state.getJSONArray("checks").length()>0))continue;
+            JSONObject e=plan.optJSONObject(i);
+            JSONObject training=e==null?null:e.optJSONObject("training");
+            if(training==null)continue;
+            JSONObject next=new JSONObject(training.toString()).put("training",training);
+            int weekday=base.plusDays(i+1-active).getDayOfWeek().getValue();
+            if(weekday==5||weekday==6)next.put("rest",true).put("tasks",new JSONArray()).put("moves",new JSONArray());
+            plan.put(i,next);
         }
     }
 
@@ -122,11 +142,12 @@ final class ProgressStore {
                 String difficulty=profile.optString("difficulty");
                 if(age<1||age>120||!profile.optString("challenge").matches("plank|pullup|core|legs|squat|pushup")||!difficulty.matches("easy|medium|hard|veryHard")||(difficulty.equals("veryHard")&&age<16))return old;
             }
-            boolean reset=challenge&&(previous==null||previous.optInt("challengeVersion")!=1||!previous.optString("challenge").equals(profile.optString("challenge"))||old.getJSONObject("completed").length()==60);
+            boolean reset=challenge&&(previous==null||previous.optInt("challengeVersion")!=1||!previous.optString("challenge").equals(profile.optString("challenge"))||(!profile.optString("challengeRun").isEmpty()&&!profile.optString("challengeRun").equals(previous.optString("challengeRun"))));
             if(reset&&!create&&previous!=null)c.getSharedPreferences(PREF,Context.MODE_PRIVATE).edit().putString("previousChallenge."+id,old.toString()).commit();
             JSONObject state=create||reset?fresh():old;
             if(reset&&!create){if(old.has("widgetStyle"))state.put("widgetStyle",old.getJSONObject("widgetStyle"));state.put("strictTimer",old.optBoolean("strictTimer"));state.put("stepGoal",old.optLong("stepGoal"));}
             state.put("id",id).put("profile",profile).put("plan",plan);
+            alignChallengeCalendar(state);
             updated.put(new JSONObject().put("id",id).put("name",profile.getString("name")));
             c.getSharedPreferences(PREF,Context.MODE_PRIVATE).edit().putString("activeId",id).putString("profiles",updated.toString()).putString(keyFor(id),state.toString()).commit();
             return state;

@@ -1,0 +1,11 @@
+.challengeTaskRow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:12px}
+.challengeTaskRow .task{margin:0}
+.moveOpen{justify-self:start;font-size:14px;color:#9f2732;background:#fff4ef;border:1px solid #f0cec5;border-radius:10px;padding:9px 15px}
+.comingSoonCard{margin:16px 0;padding:22px;text-align:center;background:linear-gradient(140deg,#fff4e2,#fff);border:1px solid #f1d4a5;border-radius:18px}.comingSoonCard h2{font-size:32px;color:#b92b31}
+.moveArt{display:block;width:100%;max-height:250px;object-fit:contain;border:1px solid #eee2d8;border-radius:18px;background:#fffaf4;margin:16px 0}
+.moveGoal{font-size:21px;font-weight:800;color:#a1272e}
+.moveTip{background:#fff4de;border-right:4px solid #ffa83f;border-radius:10px;padding:14px;color:#412c20}
+.challengeMoveDialog p{line-height:1.65}.challengeMoveDialog .timerRing{display:grid;place-items:center;width:150px;height:150px;margin:16px auto;border-radius:50%;background:conic-gradient(#e13b38 var(--pct,0%),#f1e5db 0);position:relative}
+.challengeMoveDialog .timerRing:before{content:'';position:absolute;inset:10px;border-radius:50%;background:#fff}
+#challengeClock{position:relative;font-size:36px;font-weight:900;font-variant-numeric:tabular-nums}
+.weeklyFeedback{border:1px solid #f4d3b5;background:#fff9f2}.feedbackMove{margin-top:12px}.feedbackButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.feedbackButtons button{font-size:14px;padding:10px 4px;background:#fff;border:1px solid #e5cec2}.habitOptions{margin-top:16px;padding:10px 0;border-top:1px solid #eee}
