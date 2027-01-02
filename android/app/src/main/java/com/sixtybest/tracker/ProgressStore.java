@@ -253,19 +253,31 @@ final class ProgressStore {
             + (w >= 2 ? "\nפלאנק מול קיר · " + HOLDS[w] + " שנ׳" : "");
     }
 
+    private static boolean freeStreakDate(LocalDate date, boolean weekendFree) {
+        int weekday=date.getDayOfWeek().getValue();return weekendFree&&(weekday==5||weekday==6);
+    }
+
     static int streak(JSONObject state) {
         JSONObject completed = state.optJSONObject("completed");
-        Set<String> dates = new HashSet<>();
-        if (completed != null) {
-            Iterator<String> keys = completed.keys();
-            while (keys.hasNext()) { String date = completed.optString(keys.next(), ""); if (!date.isEmpty()) dates.add(date); }
-        }
-        LocalDate cursor = LocalDate.now();
-        if (!dates.contains(cursor.toString())) cursor = cursor.minusDays(1);
-        int result = 0;
         JSONObject profile=state.optJSONObject("profile");
         boolean weekendFree=profile!=null&&profile.optInt("planVersion")==4;
-        while (dates.contains(cursor.toString()) || (weekendFree && (cursor.getDayOfWeek().getValue()==5||cursor.getDayOfWeek().getValue()==6))) { if(dates.contains(cursor.toString()))result++; cursor = cursor.minusDays(1); }
-        return result;
+        Set<LocalDate> training=new HashSet<>();
+        LocalDate today=LocalDate.now();
+        if(completed!=null){Iterator<String> keys=completed.keys();while(keys.hasNext()){
+            String value=completed.optString(keys.next(),"");
+            try{LocalDate date=LocalDate.parse(value);if(!date.isAfter(today)&&!freeStreakDate(date,weekendFree))training.add(date);}catch(Exception ignored){}
+        }}
+        LocalDate end=training.contains(today)||freeStreakDate(today,weekendFree)?today:today.minusDays(1);
+        LocalDate cursor=end;
+        while(freeStreakDate(cursor,weekendFree))cursor=cursor.minusDays(1);
+        if(!training.contains(cursor))return 0;
+        LocalDate start=cursor;
+        while(true){
+            LocalDate prior=start.minusDays(1);
+            while(freeStreakDate(prior,weekendFree))prior=prior.minusDays(1);
+            if(!training.contains(prior))break;
+            start=prior;
+        }
+        return (int)java.time.temporal.ChronoUnit.DAYS.between(start,end)+1;
     }
 }
